@@ -1,0 +1,379 @@
+
+@model BachpanSchool.Models.TeacherAttendance
+
+@{
+    ViewData["Title"] = "Individual Teacher Attendance";
+}
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- Teacher Module Sidebar -->
+
+        <!-- Main Content -->
+        <main class="teacher-content">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+                    <h2 class="fw-bold mb-1">Individual Teacher Attendance</h2>
+                    <p class="text-muted mb-0">
+                        Mark or update attendance for an individual teacher.
+                    </p>
+                </div>
+
+                <a asp-controller="TeacherAttendances"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Daily Attendance
+                </a>
+
+            </div>
+
+            <div class="assignment-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h5 class="fw-bold mb-1">Attendance Record</h5>
+                        <p class="text-muted mb-0">
+                            Enter the teacher's attendance details below.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="panel-body">
+
+                    <form asp-action="Create" method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="All"
+                             class="text-danger mb-3">
+                        </div>
+
+                        <div class="row">
+
+                            <!-- Teacher -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TeacherId"
+                                       class="form-label fw-semibold">
+                                    Select Teacher
+                                </label>
+
+                                <select asp-for="TeacherId"
+                                        asp-items="ViewBag.TeacherId"
+                                        class="form-select">
+                                    <option value="">-- Select Teacher --</option>
+                                </select>
+
+                                <span asp-validation-for="TeacherId"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Attendance Date -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="AttendanceDate"
+                                       class="form-label fw-semibold">
+                                    Attendance Date
+                                </label>
+
+                                <input asp-for="AttendanceDate"
+                                       type="date"
+                                       class="form-control" />
+
+                                <span asp-validation-for="AttendanceDate"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Status"
+                                       class="form-label fw-semibold">
+                                    Attendance Status
+                                </label>
+
+                                <select asp-for="Status"
+                                        class="form-select">
+                                    <option value="">-- Select Status --</option>
+                                    <option value="PRESENT">Present</option>
+                                    <option value="ABSENT">Absent</option>
+                                    <option value="LEAVE">Leave</option>
+                                </select>
+
+                                <span asp-validation-for="Status"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Recorded By -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="RecordedBy"
+                                       class="form-label fw-semibold">
+                                    Recorded By (Optional)
+                                </label>
+
+                                <select asp-for="RecordedBy"
+                                        asp-items="ViewBag.RecordedBy"
+                                        class="form-select">
+                                    <option value="">-- Select User --</option>
+                                </select>
+
+                                <span asp-validation-for="RecordedBy"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Remarks -->
+                            <div class="col-12 mb-3">
+                                <label asp-for="Remarks"
+                                       class="form-label fw-semibold">
+                                    Remarks (Optional)
+                                </label>
+
+                                <textarea asp-for="Remarks"
+                                          class="form-control"
+                                          rows="3"
+                                          placeholder="Enter remarks if necessary"></textarea>
+                            </div>
+
+                        </div>
+
+                        <div class="form-actions mt-3">
+
+                            <button type="submit"
+                                    class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Save Attendance
+                            </button>
+
+                            <a asp-controller="TeacherAttendances"
+                               asp-action="Index"
+                               class="btn btn-light border px-4">
+                                Cancel
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<style>
+
+    .teacher-page {
+        padding: 28px;
+        background: #f5f7fb;
+        min-height: 100vh;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    /* Sidebar */
+    .teacher-page .teacher-sidebar {
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        min-height: 570px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .teacher-brand {
+        padding-bottom: 25px;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+        margin-bottom: 25px;
+    }
+
+    .teacher-brand small {
+        color: #b9c8dc;
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        font-weight: 700;
+    }
+
+    .teacher-sidebar-label {
+        color: #9eafc6;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.3px;
+        margin-bottom: 13px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 7px;
+        width: 100%;
+        min-height: 70px;
+        padding: 12px 15px;
+        margin-bottom: 8px;
+        border-radius: 10px;
+        color: #d9e2ef;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        transition: all .2s ease;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav i {
+        font-size: 19px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav:hover,
+    .teacher-page .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: #fff;
+    }
+
+    /* Main Content */
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .teacher-content h2 {
+        color: #1F3657;
+        font-size: 25px;
+    }
+
+    /* Form Panel */
+    .assignment-panel {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 4px 18px rgba(31,54,87,.07);
+        overflow: hidden;
+    }
+
+    .panel-heading {
+        padding: 22px 26px;
+        border-bottom: 1px solid #edf0f5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .panel-heading h5 {
+        color: #1F3657;
+    }
+
+    .panel-heading p {
+        font-size: 13px;
+    }
+
+    .panel-body {
+        padding: 26px;
+    }
+
+    .form-label {
+        color: #34445c;
+        font-size: 13px;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 43px;
+        border: 1px solid #dce2eb;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    textarea.form-control {
+        min-height: auto;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #1F3657;
+        box-shadow: 0 0 0 .2rem rgba(31,54,87,.1);
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding-top: 18px;
+        border-top: 1px solid #edf0f5;
+    }
+
+    .form-actions .btn {
+        border-radius: 8px;
+        font-weight: 600;
+        min-height: 42px;
+    }
+
+    .form-actions .btn-primary {
+        background: #1F3657;
+        border-color: #1F3657;
+    }
+
+    .form-actions .btn-primary:hover {
+        background: #E5252A;
+        border-color: #E5252A;
+    }
+
+    /* Responsive */
+    @@media (max-width: 850px) {
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-page .teacher-sidebar {
+            min-height: auto;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            width: 50%;
+            min-height: 55px;
+            flex-direction: row;
+            align-items: center;
+        }
+
+    }
+
+    @@media (max-width: 600px) {
+
+        .teacher-page {
+            padding: 15px;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .panel-heading,
+        .panel-body {
+            padding: 18px;
+        }
+
+        .teacher-content h2 {
+            font-size: 21px;
+        }
+
+        .form-actions .btn {
+            width: 100%;
+        }
+
+    }
+
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

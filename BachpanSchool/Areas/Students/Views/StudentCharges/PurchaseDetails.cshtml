@@ -1,0 +1,77 @@
+@model BachpanSchool.Models.StudentPurchaseDetailsViewModel
+
+@{
+    ViewData["Title"] = "Purchase Receipt";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Purchase Receipt #@Model.Purchase.PurchaseId</h2>
+        <p class="text-muted mb-0">@Model.Purchase.PurchaseDate.ToString("dd MMM yyyy, hh:mm tt")</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="PurchaseHistory" asp-route-studentId="@Model.Purchase.StudentId" class="btn btn-outline-primary">
+            <i class="bi bi-bag-check me-1"></i>Back to Purchase Items
+        </a>
+        <a asp-action="Index" asp-route-studentId="@Model.Purchase.StudentId" asp-route-filterByMonth="false" class="btn btn-outline-secondary">
+            Fees &amp; Charges
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="small text-muted">Student</div>
+                <div class="fw-semibold">@Model.Purchase.Student.StudentName</div>
+                <small class="text-muted">Admission No: @Model.Purchase.Student.AdmissionNo</small>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">Payment Method</div>
+                <div class="fw-semibold">@Model.Purchase.PaymentMethod</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">Reference No.</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.Purchase.ReferenceNo) ? "-" : Model.Purchase.ReferenceNo)</div>
+            </div>
+            <div class="col-md-2">
+                <div class="small text-muted">Recorded By</div>
+                <div>@(Model.Purchase.RecordedByNavigation?.Username ?? "-")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white"><strong>Purchased Items</strong></div>
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Product</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-end">Quantity</th>
+                    <th class="text-end">Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.Product.ProductName</td>
+                        <td class="text-end">@item.UnitPrice.ToString("N2")</td>
+                        <td class="text-end">@item.Quantity</td>
+                        <td class="text-end fw-semibold">@((item.UnitPrice * item.Quantity).ToString("N2"))</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="table-light">
+                <tr>
+                    <th colspan="3" class="text-end">Total Amount</th>
+                    <th class="text-end fs-5">@Model.Purchase.TotalAmount.ToString("N2")</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

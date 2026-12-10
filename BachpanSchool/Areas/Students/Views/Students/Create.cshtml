@@ -1,0 +1,39 @@
+@model BachpanSchool.Models.CreateStudentViewModel
+
+@{
+    ViewData["Title"] = "Create Student";
+}
+
+<h1>Create Student</h1>
+<hr />
+
+<div class="row">
+    <div class="col-md-10">
+        <form asp-controller="Students" asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <partial name="_StudentFormFields" model="Model" />
+
+            <div class="form-group mt-3">
+                <input type="submit" value="Create" class="btn btn-primary" />
+                <a asp-action="Index" class="btn btn-secondary ms-2">Back to List</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(function () {
+            initClassSectionCascade(
+                '@Url.Action("GetSections", "Students")',
+                '@(Model.section?.SectionId > 0 ? Model.section.SectionId.ToString() : "")'
+            );
+            initFeeStructureAutofill(
+                '@Url.Action("GetFeeStructure", "Students")',
+                true
+            );
+        });
+    </script>
+}

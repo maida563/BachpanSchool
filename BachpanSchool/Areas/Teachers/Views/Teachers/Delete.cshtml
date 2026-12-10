@@ -1,0 +1,133 @@
+
+@model BachpanSchool.Models.Teacher
+
+@{
+    ViewData["Title"] = "Delete Teacher";
+}
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+
+        <main class="teacher-content">
+
+            <div class="page-heading">
+                <h2>Delete Teacher</h2>
+                <p>Review the teacher's information before confirming deletion.</p>
+            </div>
+
+            <div class="teacher-delete-card">
+
+                <div class="teacher-card-header">
+                    <h4>
+                        <i class="bi bi-trash me-2 text-danger"></i>
+                        Delete Teacher Record
+                    </h4>
+                    <p>Review the following record before proceeding.</p>
+                </div>
+
+                <div class="teacher-card-body">
+
+                    <div class="teacher-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <strong>Warning:</strong>
+                        You are about to delete this teacher record.
+                        This action may affect related attendance, assignment,
+                        payroll and other records depending on your database relationships.
+                    </div>
+
+                    <h5 class="teacher-section-title">
+                        <i class="bi bi-person-lines-fill me-2"></i>
+                        Teacher Information
+                    </h5>
+
+                    <div class="teacher-info-grid">
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Teacher Code</div>
+                            <div class="teacher-info-value">@Model.TeacherCode</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Teacher Name</div>
+                            <div class="teacher-info-value">@Model.TeacherName</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Father / Husband Name</div>
+                            <div class="teacher-info-value">@Model.FatherName</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">CNIC</div>
+                            <div class="teacher-info-value">@Model.Cnic</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Phone</div>
+                            <div class="teacher-info-value">@Model.Phone</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Monthly Salary</div>
+                            <div class="teacher-info-value">
+                                Rs. @Model.MonthlySalary.ToString("N0")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Joining Date</div>
+                            <div class="teacher-info-value">
+                                @Model.JoiningDate
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Current Status</div>
+                            <div class="teacher-info-value">
+                                @Model.CurrentStatus
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item" style="grid-column:1/-1;">
+                            <div class="teacher-info-label">Address</div>
+                            <div class="teacher-info-value">
+                                @(string.IsNullOrWhiteSpace(Model.Address)
+                                    ? "Not provided"
+                                    : Model.Address)
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="teacher-actions">
+
+                        <form asp-action="Delete"
+                              asp-route-id="@Model.TeacherId"
+                              method="post"
+                              class="d-flex gap-2 flex-wrap">
+
+                            <input type="hidden" asp-for="TeacherId" />
+
+                            <button type="submit" class="btn-teacher-danger">
+                                <i class="bi bi-trash me-1"></i>
+                                Confirm Delete
+                            </button>
+
+                            <a asp-action="Index" class="btn-teacher-secondary">
+                                <i class="bi bi-x-circle me-1"></i>
+                                Cancel
+                            </a>
+
+                        </form>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+</div>

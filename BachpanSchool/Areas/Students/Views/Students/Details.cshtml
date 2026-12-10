@@ -1,0 +1,15 @@
+@model BachpanSchool.Models.CreateStudentViewModel
+
+@{
+    ViewData["Title"] = "Student Details";
+}
+
+<h1>Student Details</h1>
+
+<partial name="_StudentSummaryDetails" model="Model" />
+
+<div class="mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.student.StudentId" class="btn btn-primary">Edit</a>
+    <a asp-action="Delete" asp-route-id="@Model.student.StudentId" class="btn btn-danger ms-2">Delete</a>
+    <a asp-action="Index" class="btn btn-secondary ms-2">Back to List</a>
+</div>

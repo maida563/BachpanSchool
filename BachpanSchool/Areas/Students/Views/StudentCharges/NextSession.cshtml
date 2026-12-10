@@ -1,0 +1,417 @@
+@model BachpanSchool.Models.NextSessionSetupViewModel
+
+@*
+    Fee Increase & Session - re-laid out as a guided flow.
+    All form fields, names and the server-side logic are unchanged.
+*@
+@{
+    ViewData["Title"] = "Fee Increase & Next Session Setup";
+}
+
+<style>
+    .choice-card { border: 2px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; cursor: pointer; background: #fff; transition: all .15s ease; height: 100%; }
+    .choice-card:hover { border-color: #94a3b8; }
+    .choice-card.selected { border-color: #e12529; background: #fff5f5; box-shadow: 0 4px 14px rgba(225,37,41,.12); }
+    .choice-card .choice-title { font-weight: 700; font-size: 16px; color: #0b2545; }
+    .choice-card .choice-text { font-size: 13px; color: #64748b; margin-top: 4px; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: #0b2545; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; margin-right: 8px; }
+    .preset-btn { min-width: 64px; }
+    .summary-card { position: sticky; top: 16px; }
+    .summary-line { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
+    .summary-line:last-child { border-bottom: none; }
+    .summary-line i { color: #e12529; }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="mb-1">Fee Increase &amp; Session</h2>
+        <p class="text-muted mb-0">Raise class fees, or start the next academic session, in a few simple steps.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Fees &amp; Charges</a>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+}
+
+<form asp-action="NextSession" method="post" id="nextSessionForm">
+    @Html.AntiForgeryToken()
+
+    <!-- WHAT DO YOU WANT TO DO? -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="fw-semibold mb-3">What do you want to do?</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="choice-card" id="choiceIncrease" role="button" tabindex="0">
+                        <div class="choice-title"><i class="bi bi-graph-up-arrow me-2"></i>Increase fees in a session</div>
+                        <div class="choice-text">Raise the monthly fee and/or annual fund of some or all classes in an existing session (usually the current one).</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="choice-card" id="choiceNewYear" role="button" tabindex="0">
+                        <div class="choice-title"><i class="bi bi-calendar-plus me-2"></i>Start a new academic session</div>
+                        <div class="choice-text">Create next year's session, copy class fees (with or without an increase) and carry students forward.</div>
+                    </div>
+                </div>
+            </div>
+            @* the real field, driven by the two cards above *@
+            <div class="form-check form-switch d-none">
+                <input asp-for="CreateNewYear" class="form-check-input" id="createNewYearToggle" />
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-7">
+
+            <!-- STEP 1: SESSION -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3"><span class="step-num">1</span><strong>Session</strong></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="SourceAcademicYearId" class="form-label">Take current fees from</label>
+                            <select asp-for="SourceAcademicYearId" asp-items="Model.AcademicYears" class="form-select" id="sourceYearSelect">
+                                <option value="">-- Select session --</option>
+                            </select>
+                            <div class="form-text">The fees shown in the preview come from this session.</div>
+                        </div>
+
+                        <div class="col-md-6" id="existingTargetBlock">
+                            <label asp-for="TargetAcademicYearId" class="form-label">Apply the new fees to</label>
+                            <select asp-for="TargetAcademicYearId" asp-items="Model.AcademicYears" class="form-select" id="targetYearSelect">
+                                <option value="">-- Select session --</option>
+                            </select>
+                            <div class="form-text">Usually the same session as on the left.</div>
+                        </div>
+                    </div>
+
+                    <div id="newYearBlock" style="display:none;" class="mt-3">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="NewYearName" class="form-label">New session name</label>
+                                <input asp-for="NewYearName" class="form-control" placeholder="e.g. 2027-2028" id="newYearName" />
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="NewStartDate" class="form-label">Starts on</label>
+                                <input asp-for="NewStartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="NewEndDate" class="form-label">Ends on</label>
+                                <input asp-for="NewEndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2: CLASSES -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3"><span class="step-num">2</span><strong>Which classes?</strong></div>
+                <div class="card-body">
+                    <div class="btn-group w-100 mb-3" role="group">
+                        <input type="radio" class="btn-check class-scope-radio" name="ClassScope" id="scopeAll" value="ALL" @(Model.ClassScope != "SPECIFIC" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="scopeAll">All classes (@Model.Classes.Count)</label>
+
+                        <input type="radio" class="btn-check class-scope-radio" name="ClassScope" id="scopeSpecific" value="SPECIFIC" @(Model.ClassScope == "SPECIFIC" ? "checked" : "")>
+                        <label class="btn btn-outline-primary" for="scopeSpecific">Only some classes</label>
+                    </div>
+
+                    <div id="specificClassesBox" style="@(Model.ClassScope == "SPECIFIC" ? "" : "display:none;")">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-muted fw-semibold">Tick the classes to include:</span>
+                            <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0" id="selectAllClassesBtn">Select all</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0" id="clearAllClassesBtn">Clear</button>
+                            </div>
+                        </div>
+                        <div class="row g-2 border rounded p-2 bg-light" style="max-height: 220px; overflow-y: auto;">
+                            @foreach (var cls in Model.Classes)
+                            {
+                                var cid = int.Parse(cls.Value);
+                                var isChecked = Model.SelectedClassIds.Contains(cid);
+                                <div class="col-md-4 col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input specific-class-check" type="checkbox" name="SelectedClassIds"
+                                               value="@cls.Value" id="cls_@cls.Value" @(isChecked ? "checked" : "") />
+                                        <label class="form-check-label" for="cls_@cls.Value">@cls.Text</label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <span asp-validation-for="SelectedClassIds" class="text-danger small"></span>
+                    </div>
+
+                    <div id="allClassesNote" class="small text-muted" style="@(Model.ClassScope == "SPECIFIC" ? "display:none;" : "")">
+                        Every class in the school will be included.
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 3: INCREASE -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <span><span class="step-num">3</span><strong>How much increase?</strong></span>
+                    <div class="form-check form-switch mb-0">
+                        <input asp-for="ApplyFeeIncrease" class="form-check-input" id="applyIncreaseToggle" />
+                        <label asp-for="ApplyFeeIncrease" class="form-check-label fw-semibold">Increase fees</label>
+                    </div>
+                </div>
+                <div class="card-body" id="feeIncreaseOptions">
+                    <div id="noIncreaseNote" class="alert alert-light border small mb-3" style="display:none;">
+                        Fees will be copied <strong>without any change</strong>. Switch on <em>Increase fees</em> to raise them.
+                    </div>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label asp-for="IncreaseMode" class="form-label">Increase by</label>
+                            <select asp-for="IncreaseMode" class="form-select" id="increaseMode">
+                                <option value="PERCENT">Percentage (%)</option>
+                                <option value="FIXED">Fixed amount (Rs.)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="IncreaseValue" class="form-label">Value</label>
+                            <input asp-for="IncreaseValue" type="number" min="0" step="0.01" class="form-control" id="increaseValue" />
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input asp-for="IncreaseMonthlyFee" class="form-check-input fee-comp-check" id="incMonthly" />
+                                <label asp-for="IncreaseMonthlyFee" class="form-check-label">Monthly fee</label>
+                            </div>
+                            <div class="form-check">
+                                <input asp-for="IncreaseAnnualFund" class="form-check-input fee-comp-check" id="incAnnual" />
+                                <label asp-for="IncreaseAnnualFund" class="form-check-label">Annual fund</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <span class="small text-muted me-2">Quick pick:</span>
+                        <span id="percentPresets">
+                            @foreach (var p in new[] { 5, 10, 15, 20 })
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary preset-btn me-1" data-mode="PERCENT" data-value="@p">@p%</button>
+                            }
+                        </span>
+                        <span id="fixedPresets">
+                            @foreach (var p in new[] { 200, 500, 1000 })
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary preset-btn me-1" data-mode="FIXED" data-value="@p">Rs @p</button>
+                            }
+                        </span>
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        A class with no fee yet (Rs. 0) stays at 0 with a percentage; use a fixed amount or set its fee in
+                        <a asp-controller="FeeStructures" asp-action="Index">Fee Structures</a>.
+                    </small>
+                </div>
+            </div>
+
+            <!-- STEP 4: OPTIONS -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3"><span class="step-num">4</span><strong>Options</strong></div>
+                <div class="card-body">
+                    <div class="form-check mb-2">
+                        <input asp-for="MarkTargetAsCurrent" class="form-check-input" />
+                        <label asp-for="MarkTargetAsCurrent" class="form-check-label">Make this the <strong>current</strong> session</label>
+                    </div>
+                    <div class="form-check mb-2" id="promoteBlock">
+                        <input asp-for="PromoteActiveEnrollments" class="form-check-input" />
+                        <label asp-for="PromoteActiveEnrollments" class="form-check-label">Carry all active students forward to the new session</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input asp-for="AutoIncludeAnnualFees" class="form-check-input" id="autoAnnualCheck" />
+                        <label asp-for="AutoIncludeAnnualFees" class="form-check-label">Add the annual fund to each student's charges</label>
+                    </div>
+                    <div class="ms-4" id="annualDueDateBlock" style="max-width:240px">
+                        <label asp-for="AnnualFeeDueDate" class="form-label small">Annual fund due date</label>
+                        <input asp-for="AnnualFeeDueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control form-control-sm" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUMMARY + PREVIEW -->
+        <div class="col-xl-5">
+            <div class="summary-card">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-header bg-white py-3"><strong>Summary</strong></div>
+                    <div class="card-body py-2" id="summaryBox"></div>
+                    <div class="card-footer bg-white d-flex justify-content-end gap-2 py-3">
+                        <a asp-action="Index" class="btn btn-light border">Cancel</a>
+                        <button type="submit" class="btn btn-danger px-4" id="applyBtn">Apply &amp; Save</button>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <strong>Preview of new fees</strong>
+                        <span class="badge bg-secondary" id="selectedScopeBadge">All classes</span>
+                    </div>
+                    <div class="table-responsive" style="max-height: 420px;">
+                        <table class="table table-sm table-hover align-middle mb-0" id="previewTable">
+                            <thead class="table-light" style="position:sticky;top:0">
+                                <tr>
+                                    <th>Class</th>
+                                    <th class="text-end">Monthly</th>
+                                    <th class="text-end">Annual</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Previews.Any())
+                                {
+                                    <tr><td colspan="3" class="text-center text-muted py-4">No classes found. Add classes first.</td></tr>
+                                }
+                                @foreach (var row in Model.Previews)
+                                {
+                                    <tr data-class-id="@row.ClassId" data-monthly="@row.CurrentMonthlyFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-annual="@row.CurrentAnnualFund.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                        <td>
+                                            <div class="fw-semibold">@row.ClassName</div>
+                                            <div class="small text-muted">
+                                                @row.ActiveStudentCount student(s)
+                                                @if (!row.HasDefinedFeeStructure) { <span class="badge bg-warning text-dark ms-1">No fee set</span> }
+                                                <span class="badge bg-info text-dark ms-1 scope-badge">Included</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="small text-muted text-decoration-line-through cur-monthly">@row.CurrentMonthlyFee.ToString("N0")</div>
+                                            <div class="fw-bold text-primary next-monthly">@row.RevisedMonthlyFee.ToString("N0")</div>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="small text-muted text-decoration-line-through cur-annual">@row.CurrentAnnualFund.ToString("N0")</div>
+                                            <div class="fw-bold text-success next-annual">@row.RevisedAnnualFund.ToString("N0")</div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            const fmt = n => Math.round(n).toLocaleString('en-PK');
+
+            function setMode(isNew) {
+                $("#createNewYearToggle").prop("checked", isNew);
+                $("#choiceNewYear").toggleClass("selected", isNew);
+                $("#choiceIncrease").toggleClass("selected", !isNew);
+                $("#newYearBlock").toggle(isNew);
+                $("#existingTargetBlock").toggle(!isNew);
+                $("#promoteBlock").toggle(isNew || ($("#targetYearSelect").val() && $("#targetYearSelect").val() !== $("#sourceYearSelect").val()));
+                refreshPreview();
+            }
+
+            function toggleAnnualDueDate() {
+                $("#annualDueDateBlock").toggle($("#autoAnnualCheck").is(":checked"));
+            }
+
+            function toggleClassScope() {
+                const isSpecific = $("#scopeSpecific").is(":checked");
+                $("#specificClassesBox").toggle(isSpecific);
+                $("#allClassesNote").toggle(!isSpecific);
+                refreshPreview();
+            }
+
+            function calc(val, apply, mode, incVal, enabled, inScope) {
+                if (!inScope || !apply || !enabled || incVal <= 0) return val;
+                return mode === "PERCENT" ? val + (val * incVal / 100.0) : val + incVal;
+            }
+
+            function refreshPreview() {
+                const apply = $("#applyIncreaseToggle").is(":checked");
+                $("#feeIncreaseOptions input, #feeIncreaseOptions select, #feeIncreaseOptions .preset-btn").prop("disabled", !apply);
+                $("#noIncreaseNote").toggle(!apply);
+
+                const isNew = $("#createNewYearToggle").is(":checked");
+                const isSpecific = $("#scopeSpecific").is(":checked");
+                const selectedIds = new Set($(".specific-class-check:checked").map(function () { return String($(this).val()); }).get());
+                const mode = $("#increaseMode").val();
+                const incVal = parseFloat($("#increaseValue").val()) || 0;
+                const incMonthly = $("#incMonthly").is(":checked");
+                const incAnnual = $("#incAnnual").is(":checked");
+
+                $("#percentPresets").toggle(mode === "PERCENT");
+                $("#fixedPresets").toggle(mode === "FIXED");
+                $(".preset-btn").removeClass("active btn-secondary").addClass("btn-outline-secondary");
+                $(`.preset-btn[data-mode='${mode}'][data-value='${incVal}']`).addClass("active btn-secondary").removeClass("btn-outline-secondary");
+
+                let classCount = 0, students = 0;
+                $("#previewTable tbody tr[data-class-id]").each(function () {
+                    const cid = String($(this).data("class-id"));
+                    const inScope = !isSpecific || selectedIds.has(cid);
+                    const m = parseFloat($(this).data("monthly")) || 0;
+                    const a = parseFloat($(this).data("annual")) || 0;
+                    const nm = calc(m, apply, mode, incVal, incMonthly, inScope);
+                    const na = calc(a, apply, mode, incVal, incAnnual, inScope);
+                    if (inScope) { classCount++; students += parseInt($(this).find(".small").text()) || 0; }
+
+                    $(this).toggleClass("table-secondary opacity-50", !inScope);
+                    $(this).find(".scope-badge").text(inScope ? "Included" : "Skipped")
+                        .toggleClass("bg-info text-dark", inScope).toggleClass("bg-secondary text-white", !inScope);
+                    $(this).find(".cur-monthly").toggle(nm !== m);
+                    $(this).find(".cur-annual").toggle(na !== a);
+                    $(this).find(".next-monthly").text(fmt(nm));
+                    $(this).find(".next-annual").text(fmt(na));
+                });
+
+                $("#selectedScopeBadge").text(isSpecific ? classCount + " class(es)" : "All classes");
+
+                // plain-language summary
+                const target = isNew ? ($("#newYearName").val() || "the new session")
+                                     : ($("#targetYearSelect option:selected").val() ? $("#targetYearSelect option:selected").text() : "the selected session");
+                const what = !apply || incVal <= 0 ? "Copy fees without any increase"
+                    : "Increase " + [incMonthly ? "monthly fee" : null, incAnnual ? "annual fund" : null].filter(Boolean).join(" and ")
+                      + " by " + (mode === "PERCENT" ? incVal + "%" : "Rs. " + fmt(incVal));
+                const lines = [
+                    ["bi-calendar-event", (isNew ? "Create session " : "Session: ") + "<strong>" + $("<div>").text(target).html() + "</strong>"],
+                    ["bi-building", "<strong>" + classCount + "</strong> class(es) included"],
+                    ["bi-graph-up-arrow", what]
+                ];
+                if (isNew && $("#PromoteActiveEnrollments").is(":checked")) lines.push(["bi-people", "Carry active students forward"]);
+                if ($("#autoAnnualCheck").is(":checked")) lines.push(["bi-receipt", "Add annual fund to student charges"]);
+                if ($("#MarkTargetAsCurrent").is(":checked")) lines.push(["bi-star", "Make it the current session"]);
+                $("#summaryBox").html(lines.map(l => `<div class="summary-line"><i class="bi ${l[0]}"></i><span>${l[1]}</span></div>`).join(""));
+            }
+
+            $("#choiceIncrease").on("click keypress", () => setMode(false));
+            $("#choiceNewYear").on("click keypress", () => setMode(true));
+
+            $("#sourceYearSelect").on("change", function () {
+                const val = $(this).val();
+                if (val) {
+                    window.location.href = '@Url.Action("NextSession", "StudentCharges")' + '?sourceAcademicYearId=' + encodeURIComponent(val);
+                }
+            });
+            $("#targetYearSelect, #newYearName").on("change keyup", () => setMode($("#createNewYearToggle").is(":checked")));
+            $("#autoAnnualCheck").on("change", function () { toggleAnnualDueDate(); refreshPreview(); });
+            $("#MarkTargetAsCurrent, #PromoteActiveEnrollments").on("change", refreshPreview);
+            $(".class-scope-radio").on("change", toggleClassScope);
+            $(".specific-class-check").on("change", refreshPreview);
+            $("#selectAllClassesBtn").on("click", function () { $(".specific-class-check").prop("checked", true); refreshPreview(); });
+            $("#clearAllClassesBtn").on("click", function () { $(".specific-class-check").prop("checked", false); refreshPreview(); });
+            $("#applyIncreaseToggle, #increaseMode, #increaseValue, .fee-comp-check").on("change keyup", refreshPreview);
+            $(".preset-btn").on("click", function () {
+                $("#increaseMode").val($(this).data("mode"));
+                $("#increaseValue").val($(this).data("value"));
+                refreshPreview();
+            });
+
+            $("#nextSessionForm").on("submit", function () {
+                const text = $("#summaryBox").text().replace(/\s+/g, " ").trim();
+                return confirm("Please confirm:\n\n" + $("#summaryBox .summary-line").map(function () { return "- " + $(this).text(); }).get().join("\n"));
+            });
+
+            setMode($("#createNewYearToggle").is(":checked"));
+            toggleAnnualDueDate();
+            toggleClassScope();
+        });
+    </script>
+}

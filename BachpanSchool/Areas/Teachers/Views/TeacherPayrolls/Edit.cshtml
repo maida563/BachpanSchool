@@ -1,0 +1,295 @@
+@model BachpanSchool.Models.TeacherPayroll
+
+@using System
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Edit Teacher Payroll";
+    var salaryMonth = Model.SalaryMonth.ToString("yyyy-MM");
+}
+
+<style>
+    .payroll-page {
+        background: #F3F5F8;
+        min-height: 100vh;
+        padding: 28px;
+        color: #263449;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .payroll-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .payroll-sidebar {
+        background: #1F3657;
+        color: white;
+        border-radius: 14px;
+        padding: 22px 16px;
+        min-height: 570px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 8px 22px;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+        margin-bottom: 25px;
+    }
+
+    .brand-icon {
+        width: 43px;
+        height: 43px;
+        border-radius: 11px;
+        background: #E5252A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .brand-name { font-size: 17px; font-weight: 750; margin: 0; }
+    .brand-subtitle { font-size: 11px; color: #C4D0E0; margin-top: 3px; }
+    .sidebar-label {
+        color: #AEBED2;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 0 12px;
+        margin-bottom: 12px;
+    }
+
+    .payroll-nav {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 13px 12px;
+        margin-bottom: 7px;
+        color: #E0E8F2;
+        text-decoration: none;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+    .payroll-nav i { font-size: 18px; width: 22px; text-align: center; }
+    .payroll-nav:hover { background: rgba(255,255,255,.10); color: white; }
+    .payroll-nav.active { background: #E5252A; color: white; }
+    .payroll-content { min-width: 0; }
+    .page-heading { margin-bottom: 23px; }
+    .page-heading h2 { font-size: 26px; font-weight: 750; color: #1F3657; margin-bottom: 6px; }
+    .page-heading p { color: #778397; font-size: 14px; margin: 0; }
+
+    .edit-card {
+        background: #fff;
+        border: 1px solid #E8ECF2;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 3px 10px rgba(31,54,87,.04);
+    }
+
+    .section-title {
+        color: #1F3657;
+        font-size: 16px;
+        font-weight: 750;
+        margin-bottom: 17px;
+    }
+
+    .info-box {
+        height: 100%;
+        background: #F7F9FC;
+        border: 1px solid #E8ECF2;
+        border-radius: 9px;
+        padding: 13px 15px;
+    }
+
+    .info-label { color: #778397; font-size: 12px; margin-bottom: 5px; }
+    .info-value { color: #263449; font-size: 15px; font-weight: 700; }
+    .form-label { color: #34445B; font-weight: 650; font-size: 13px; }
+    .form-control { min-height: 44px; border-color: #DCE2EA; border-radius: 8px; }
+    .form-control:focus { border-color: #1F4B80; box-shadow: 0 0 0 .2rem rgba(31,75,128,.12); }
+    .btn-save { background: #E5252A; color: white; border: 1px solid #E5252A; border-radius: 8px; padding: 10px 20px; font-weight: 650; }
+    .btn-save:hover { background: #c91d22; color: white; }
+    .btn-back { background: #fff; color: #1F3657; border: 1px solid #CBD4E0; border-radius: 8px; padding: 10px 18px; font-weight: 650; text-decoration: none; }
+    .btn-back:hover { background: #F3F5F8; color: #1F3657; }
+    .help-text { color: #778397; font-size: 12px; margin-top: 6px; }
+
+    @@media (max-width: 992px) {
+        .payroll-layout { grid-template-columns: 1fr; }
+        .payroll-sidebar { min-height: auto; }
+    }
+
+    @@media (max-width: 576px) {
+        .payroll-page { padding: 14px; }
+        .edit-card { padding: 17px; }
+    }
+</style>
+
+<div class="payroll-page">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+            <i class="bi bi-check-circle me-2"></i>
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="payroll-layout">
+
+        <main class="payroll-content">
+            <div class="page-heading">
+                <h2>Edit Teacher Payroll</h2>
+                <p>Update the bonus and penalty amounts for this unpaid monthly payroll.</p>
+            </div>
+
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.PayrollId" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <section class="edit-card mb-4">
+                    <h5 class="section-title"><i class="bi bi-person-badge me-2"></i>Teacher & Payroll Information</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="info-box">
+                                <div class="info-label">Teacher Name</div>
+                                <div class="info-value">@(Model.Teacher?.TeacherName ?? "Not available")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-box">
+                                <div class="info-label">Salary Month</div>
+                                <div class="info-value">@Model.SalaryMonth.ToString("MMMM yyyy")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-box">
+                                <div class="info-label">Base Salary</div>
+                                <div class="info-value">Rs. @Model.BaseSalary.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-box">
+                                <div class="info-label">Attendance</div>
+                                <div class="info-value">@Model.AttendancePercentage.ToString("N2")%</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-box">
+                                <div class="info-label">Payroll Status</div>
+                                <div class="info-value">@Model.Status</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="edit-card mb-4">
+                    <h5 class="section-title"><i class="bi bi-sliders me-2"></i>Adjust Salary Amounts</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="bonusAmount" class="form-label">Attendance Bonus (Rs.)</label>
+                            <input id="bonusAmount" name="bonusAmount" type="number" step="0.01" min="0"
+                                   class="form-control" value="@Model.BonusAmount.ToString("0.00", CultureInfo.InvariantCulture)" required />
+                            <div class="help-text">Teacher's configured bonus: Rs. @(Model.Teacher?.AttendanceBonus.ToString("N2") ?? "0.00"). Set this amount to 0 to disable the bonus, or enter another amount.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="penaltyAmount" class="form-label">Resignation Penalty (Rs.)</label>
+                            <input id="penaltyAmount" name="penaltyAmount" type="number" step="0.01" min="0"
+                                   class="form-control" value="@Model.PenaltyAmount.ToString("0.00", CultureInfo.InvariantCulture)" required />
+                            <div class="help-text">Teacher's configured penalty: Rs. @(Model.Teacher?.ResignationPenalty.ToString("N2") ?? "0.00"). Set this amount to 0 to disable the penalty, or enter another amount.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="edit-card mb-4">
+                    <h5 class="section-title"><i class="bi bi-calculator me-2"></i>Net Salary Calculation</h5>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-4">
+                            <div class="info-box">
+                                <div class="info-label">Base Salary</div>
+                                <div class="info-value">Rs. @Model.BaseSalary.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-box">
+                                <div class="info-label">Bonus</div>
+                                <div class="info-value text-success" id="previewBonus">Rs. @Model.BonusAmount.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-box">
+                                <div class="info-label">Penalty</div>
+                                <div class="info-value text-danger" id="previewPenalty">Rs. @Model.PenaltyAmount.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="info-box d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <div class="info-label">Calculated Net Salary</div>
+                                    <div class="info-value fs-4 text-success" id="previewNetSalary">Rs. @Model.NetSalary.ToString("N2")</div>
+                                </div>
+                                <span class="help-text">Base Salary + Bonus − Penalty</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="d-flex justify-content-end flex-wrap gap-2 mb-4">
+                    <a asp-action="Index" asp-route-salaryMonth="@salaryMonth" class="btn-back">
+                        <i class="bi bi-arrow-left me-1"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn-save">
+                        <i class="bi bi-check2-circle me-1"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const baseSalary = Number('@Model.BaseSalary.ToString("0.00", CultureInfo.InvariantCulture)');
+            const bonusInput = document.getElementById('bonusAmount');
+            const penaltyInput = document.getElementById('penaltyAmount');
+            const bonusPreview = document.getElementById('previewBonus');
+            const penaltyPreview = document.getElementById('previewPenalty');
+            const netPreview = document.getElementById('previewNetSalary');
+            const currency = value => 'Rs. ' + value.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            function updatePreview() {
+                const bonus = Math.max(0, Number(bonusInput.value) || 0);
+                const penalty = Math.max(0, Number(penaltyInput.value) || 0);
+                const net = baseSalary + bonus - penalty;
+                bonusPreview.textContent = currency(bonus);
+                penaltyPreview.textContent = currency(penalty);
+                netPreview.textContent = currency(net);
+                netPreview.classList.toggle('text-danger', net < 0);
+                netPreview.classList.toggle('text-success', net >= 0);
+            }
+
+            bonusInput.addEventListener('input', updatePreview);
+            penaltyInput.addEventListener('input', updatePreview);
+            updatePreview();
+        })();
+    </script>
+}

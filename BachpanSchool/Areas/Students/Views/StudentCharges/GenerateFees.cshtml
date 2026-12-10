@@ -1,0 +1,255 @@
+@model BachpanSchool.Models.GenerateFeesViewModel
+
+@{
+    ViewData["Title"] = "Generate Monthly & Annual Fees";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Generate Monthly Fee &amp; Annual Funds</h2>
+        <p class="text-muted mb-0">Generate fees for all classes, a specific class, a specific section, or an individual student, and print fee challans.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Fees &amp; Charges</a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header bg-white py-3">
+        <strong class="text-dark">Fee Generation Criteria</strong>
+    </div>
+    <div class="card-body">
+        <form asp-action="GenerateFees" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="FeeType" class="form-label fw-semibold">Fee Type to Generate</label>
+                    <select asp-for="FeeType" class="form-select" id="feeTypeSelect">
+                        <option value="MONTHLY_FEE">Monthly Fee</option>
+                        <option value="ANNUAL_FUND">Annual Fund</option>
+                        <option value="BOTH">Both (Monthly Fee + Annual Fund)</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="AcademicYearId" class="form-label fw-semibold">Academic Year</label>
+                    <select asp-for="AcademicYearId" asp-items="Model.AcademicYears" class="form-select">
+                        <option value="">-- Select Academic Year --</option>
+                    </select>
+                    <span asp-validation-for="AcademicYearId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="TargetScope" class="form-label fw-semibold">Generate For</label>
+                    <select asp-for="TargetScope" class="form-select" id="targetScopeSelect">
+                        <option value="ALL_CLASSES">All Classes</option>
+                        <option value="CLASS">Specific Class</option>
+                        <option value="SECTION">Specific Class &amp; Section</option>
+                        <option value="STUDENT">Specific Student</option>
+                    </select>
+                </div>
+
+                <!-- Dynamic Scope Fields -->
+                <div class="col-md-4 scope-field scope-class scope-section" style="display:none;">
+                    <label asp-for="ClassId" class="form-label fw-semibold">Class</label>
+                    <select asp-for="ClassId" asp-items="Model.Classes" class="form-select" id="genClassDropdown">
+                        <option value="">-- Select Class --</option>
+                    </select>
+                    <span asp-validation-for="ClassId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 scope-field scope-section" id="genSectionDiv" style="display:none;">
+                    <label asp-for="SectionId" class="form-label fw-semibold">Section</label>
+                    <select asp-for="SectionId" asp-items="Model.Sections" class="form-select" id="genSectionDropdown">
+                        <option value="">-- Select Section --</option>
+                    </select>
+                    <span asp-validation-for="SectionId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 scope-field scope-student" style="display:none;">
+                    <label asp-for="StudentId" class="form-label fw-semibold">Student</label>
+                    <select asp-for="StudentId" asp-items="Model.Students" class="form-select">
+                        <option value="">-- Select Student --</option>
+                    </select>
+                    <span asp-validation-for="StudentId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4" id="billingMonthField">
+                    <label asp-for="BillingMonthInput" class="form-label fw-semibold">Billing Month</label>
+                    <input asp-for="BillingMonthInput" type="month" class="form-control" />
+                    <span asp-validation-for="BillingMonthInput" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="DueDate" class="form-label fw-semibold">Due Date</label>
+                    <input asp-for="DueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                    <span asp-validation-for="DueDate" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="LateFeeExtraCharge" class="form-label fw-semibold">Late Fee Extra Charge (Optional)</label>
+                    <input asp-for="LateFeeExtraCharge" type="number" min="0" step="0.01" class="form-control" placeholder="Optional (e.g. 200)" />
+                    <div class="form-text">Added to the fee challan and payment if not paid within the due date.</div>
+                    <span asp-validation-for="LateFeeExtraCharge" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-lightning-charge me-1"></i> Generate Fees
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Matching Fee Records with Generate Challan Button on Every Record -->
+<div class="card">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong>Generated Fee Records</strong>
+            <div class="small text-muted">Click <strong>Generate Challan</strong> on any record to print the student's fee challan (with optional late fee extra charge).</div>
+        </div>
+        <span class="badge bg-secondary">@Model.GeneratedRecords.Count Record(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Student</th>
+                    <th>Class / Section</th>
+                    <th>Fee Type</th>
+                    <th>Month</th>
+                    <th>Due Date</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-end">Balance Due</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.GeneratedRecords.Any())
+                {
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-4">
+                            No matching fee records yet. Select your criteria above and click <strong>Generate Fees</strong>.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.GeneratedRecords)
+                    {
+                        var badge = item.Status switch
+                        {
+                            "PAID" => "bg-success",
+                            "PARTIAL" => "bg-info text-dark",
+                            "OVERDUE" => "bg-danger",
+                            _ => "bg-warning text-dark"
+                        };
+                        <tr>
+                            <td>#@item.Charge.ChargeId</td>
+                            <td>
+                                <div class="fw-semibold">@item.Student.StudentName</div>
+                                <small class="text-muted">Adm: @item.Student.AdmissionNo | Roll: @item.Student.RollNo</small>
+                            </td>
+                            <td>@item.ClassName / @item.SectionName</td>
+                            <td>@item.Charge.ChargeType.Replace("_", " ")</td>
+                            <td>@(item.Charge.ChargeMonth?.ToString("MMM yyyy") ?? "-")</td>
+                            <td class="@(item.IsOverdue ? "text-danger fw-semibold" : "")">
+                                @(item.Charge.DueDate?.ToString("dd MMM yyyy") ?? "-")
+                            </td>
+                            <td class="text-end">@item.Charge.Amount.ToString("N2")</td>
+                            <td class="text-end fw-bold">@item.BalanceDue.ToString("N2")</td>
+                            <td><span class="badge @badge">@item.Status</span></td>
+                            <td class="text-nowrap">
+                                <a asp-action="Challan"
+                                   asp-route-studentId="@item.Student.StudentId"
+                                   asp-route-chargeId="@item.Charge.ChargeId"
+                                   class="btn btn-sm btn-danger">
+                                    <i class="bi bi-printer me-1"></i>Generate Challan
+                                </a>
+                                @if (item.BalanceDue > 0)
+                                {
+                                    <a asp-action="Pay"
+                                       asp-route-studentId="@item.Student.StudentId"
+                                       asp-route-chargeId="@item.Charge.ChargeId"
+                                       class="btn btn-sm btn-primary">Collect</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            function toggleScopeFields() {
+                const scope = $("#targetScopeSelect").val();
+                $(".scope-field").hide();
+                if (scope === "CLASS") {
+                    $(".scope-class").show();
+                } else if (scope === "SECTION") {
+                    $(".scope-section").show();
+                } else if (scope === "STUDENT") {
+                    $(".scope-student").show();
+                }
+            }
+
+            function toggleMonthField() {
+                const type = $("#feeTypeSelect").val();
+                $("#billingMonthField").toggle(type === "MONTHLY_FEE" || type === "BOTH");
+            }
+
+            function loadGenSections(classId, selectedId) {
+                const $sec = $("#genSectionDropdown");
+                $sec.empty().append($("<option>").val("").text("-- Select Section --"));
+                if (!classId) return;
+
+                $.getJSON('@Url.Action("GetSections", "StudentCharges")', { classId: classId })
+                    .done(function (sections) {
+                        if (sections && sections.length > 0) {
+                            sections.forEach(function (s) {
+                                const opt = $("<option>").val(s.sectionId).text(s.sectionName);
+                                if (String(s.sectionId) === String(selectedId)) opt.prop("selected", true);
+                                $sec.append(opt);
+                            });
+                        }
+                    });
+            }
+
+            $("#targetScopeSelect").on("change", toggleScopeFields);
+            $("#feeTypeSelect").on("change", toggleMonthField);
+            $("#genClassDropdown").on("change", function () {
+                loadGenSections($(this).val(), "");
+            });
+
+            toggleScopeFields();
+            toggleMonthField();
+            if ($("#genClassDropdown").val()) {
+                loadGenSections($("#genClassDropdown").val(), "@(Model.SectionId?.ToString() ?? "")");
+            }
+        });
+    </script>
+}

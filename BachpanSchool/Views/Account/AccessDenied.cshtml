@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Access denied";
+}
+<div class="container py-5" style="max-width:640px">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-5 text-center">
+            <div class="mb-3" style="font-size:42px;color:#e12529"><i class="bi bi-shield-lock"></i></div>
+            <h3 class="fw-bold mb-2">Admin access required</h3>
+            <p class="text-muted mb-4">Only an administrator can add, update or delete attendance, marks, teacher details, teacher payroll and student charges.
+                You are logged in as <strong>@User.Identity?.Name</strong>.</p>
+            <a asp-controller="Account" asp-action="PortalOptions" class="btn btn-danger">Back to Options</a>
+        </div>
+    </div>
+</div>

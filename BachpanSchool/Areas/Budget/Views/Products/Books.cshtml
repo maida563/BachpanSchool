@@ -1,0 +1,67 @@
+@model StockListViewModel
+@{
+    ViewData["Title"] = "Books";
+    var groups = Model.Rows.GroupBy(r => r.Product.Class).OrderBy(g => g.Key?.DisplayOrder ?? int.MaxValue).ToList();
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Books</h2>
+        <p class="text-muted">Books of every subject for every class. Books are purchased by students and given permanently.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Stock" asp-action="Receive" class="btn btn-outline-primary"><i class="bi bi-box-arrow-in-down me-1"></i>Receive Books</a>
+        <a asp-action="Create" asp-route-category="BOOK" asp-route-classId="@Model.ClassId" class="btn btn-primary">+ Add Book</a>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+<partial name="_StockKpis" model="Model" />
+
+<form method="get" id="booksFilterForm" class="filter-bar">
+    <div>
+        <label class="form-label">Class</label>
+        <select name="classId" asp-items="Model.Classes" class="form-select" onchange="this.form.submit()"><option value="">All classes</option></select>
+    </div>
+    <div class="flex-grow-1">
+        <label class="form-label">Search</label>
+        <input type="search" name="search" value="@Model.Search" id="booksSearchInput" class="form-control" placeholder="Book name..." />
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Books" class="btn btn-light border">Reset</a>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var timer;
+        var input = document.getElementById('booksSearchInput');
+        if (input) {
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () { document.getElementById('booksFilterForm').submit(); }, 550);
+            });
+        }
+    })();
+</script>
+
+@if (!groups.Any())
+{
+    <div class="card border-0 shadow-sm"><div class="card-body text-center text-muted py-5">No books yet. Click <strong>+ Add Book</strong>.</div></div>
+}
+@foreach (var g in groups)
+{
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <strong><i class="bi bi-book me-1"></i>@(g.Key?.ClassName ?? "No class")</strong>
+            <div class="d-flex gap-2 align-items-center">
+                <span class="badge bg-secondary">@g.Count() book(s)</span>
+                @if (g.Key != null)
+                {
+                    <a asp-action="Create" asp-route-category="BOOK" asp-route-classId="@g.Key.ClassId" class="btn btn-sm btn-outline-primary">+ Book for @g.Key.ClassName</a>
+                }
+            </div>
+        </div>
+        @{ ViewData["ShowClass"] = true; }
+        <partial name="_StockTable" model="g.ToList()" view-data="ViewData" />
+    </div>
+}

@@ -1,0 +1,418 @@
+@model IEnumerable<BachpanSchool.Models.CreateStudentViewModel>
+
+@{
+    ViewData["Title"] = "Students";
+    var classes = ViewBag.Classes as List<SelectListItem> ?? new List<SelectListItem>();
+    var sections = ViewBag.Sections as List<SelectListItem> ?? new List<SelectListItem>();
+    var academicYears = ViewBag.AcademicYears as List<SelectListItem> ?? new List<SelectListItem>();
+    int? selectedClassId = ViewBag.ClassId as int?;
+    int? selectedSectionId = ViewBag.SectionId as int?;
+    int? selectedYearId = ViewBag.AcademicYearId as int?;
+    string selectedStatus = ViewBag.StatusFilter as string ?? string.Empty;
+    string searchText = ViewBag.Search as string ?? string.Empty;
+    var hasSections = sections.Any();
+    int totalAll = ViewBag.TotalAll ?? 0;
+    int totalActive = ViewBag.TotalActive ?? 0;
+    int totalDrop = ViewBag.TotalDrop ?? 0;
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="mb-0">Students Directory</h1>
+        <small class="text-muted">View, filter, and manage student admissions, guardians, and class enrollments</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i>New Admission
+        </a>
+    </div>
+</div>
+
+<!-- ERROR MESSAGE -->
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Minimal Student Statistics Cards -->
+<div class="row g-3 mb-4">
+
+    <!-- All Students -->
+    <div class="col-md-4">
+        <a asp-action="Index"
+           asp-route-classId="@selectedClassId"
+           asp-route-sectionId="@selectedSectionId"
+           asp-route-academicYearId="@selectedYearId"
+           asp-route-search="@searchText"
+           class="text-decoration-none">
+
+            <div class="card stat-card stat-card-all h-100 @(string.IsNullOrEmpty(selectedStatus) ? "stat-card-active-sel" : "")">
+                <div class="card-body d-flex align-items-center gap-3 py-3 px-4">
+                    <div class="stat-icon-wrap">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number">@totalAll</div>
+                        <div class="stat-label">All Students</div>
+                        <div class="stat-sub">Total enrolled</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Active Students -->
+    <div class="col-md-4">
+        <a asp-action="Index"
+           asp-route-statusFilter="ACTIVE"
+           asp-route-classId="@selectedClassId"
+           asp-route-sectionId="@selectedSectionId"
+           asp-route-academicYearId="@selectedYearId"
+           asp-route-search="@searchText"
+           class="text-decoration-none">
+
+            <div class="card stat-card stat-card-active h-100 @(selectedStatus == "ACTIVE" ? "stat-card-active-sel" : "")">
+                <div class="card-body d-flex align-items-center gap-3 py-3 px-4">
+                    <div class="stat-icon-wrap">
+                        <i class="bi bi-person-check"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number">@totalActive</div>
+                        <div class="stat-label">Active Students</div>
+                        <div class="stat-sub">Currently enrolled</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Drop Students -->
+    <div class="col-md-4">
+        <a asp-action="Index"
+           asp-route-statusFilter="DROP"
+           asp-route-classId="@selectedClassId"
+           asp-route-sectionId="@selectedSectionId"
+           asp-route-academicYearId="@selectedYearId"
+           asp-route-search="@searchText"
+           class="text-decoration-none">
+
+            <div class="card stat-card stat-card-drop h-100 @(selectedStatus == "DROP" ? "stat-card-active-sel" : "")">
+                <div class="card-body d-flex align-items-center gap-3 py-3 px-4">
+                    <div class="stat-icon-wrap">
+                        <i class="bi bi-person-dash"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number">@totalDrop</div>
+                        <div class="stat-label">Drop / Left</div>
+                        <div class="stat-sub">Inactive students</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+</div>
+
+
+<!-- Filters – auto-submit on selection change, no Filter button -->
+<form asp-action="Index" method="get" id="studentsFilterForm" class="card card-body mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label">Academic Year</label>
+            <select name="academicYearId" class="form-select auto-filter">
+                <option value="">-- All Years --</option>
+                @foreach (var y in academicYears)
+                {
+                    <option value="@y.Value" selected="@(selectedYearId?.ToString() == y.Value ? "selected" : null)">@y.Text</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Class</label>
+            <select name="classId" id="classDropdown" class="form-select auto-filter">
+                <option value="">-- All Classes --</option>
+                @foreach (var c in classes)
+                {
+                    <option value="@c.Value" selected="@(selectedClassId?.ToString() == c.Value ? "selected" : null)">@c.Text</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-2" id="sectionDiv" style="@(hasSections ? "" : "display:none;")">
+            <label class="form-label">Section</label>
+            <select name="sectionId" id="sectionDropdown" class="form-select auto-filter">
+                <option value="">-- All Sections --</option>
+                @foreach (var s in sections)
+                {
+                    <option value="@s.Value" selected="@(selectedSectionId?.ToString() == s.Value ? "selected" : null)">@s.Text</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Student Status</label>
+            <select name="statusFilter" class="form-select auto-filter">
+                <option value="" selected="@(string.IsNullOrEmpty(selectedStatus) ? "selected" : null)">-- All Students --</option>
+                <option value="ACTIVE" selected="@(selectedStatus == "ACTIVE" ? "selected" : null)">ACTIVE Students</option>
+                <option value="DROP" selected="@(selectedStatus == "DROP" ? "selected" : null)">Drop / Left Students</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Search</label>
+            <input type="text" name="search" id="studentSearchInput" value="@searchText" class="form-control" placeholder="Name / Roll / Adm# / CNIC-B-Form" />
+        </div>
+
+        <div class="col-md-2 d-flex align-items-end">
+            <a asp-action="Index" class="btn btn-outline-secondary w-100">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-header bg-royal text-white d-flex flex-wrap justify-content-between align-items-center py-3">
+        <div>
+            <h5 class="mb-0 text-white fw-bold">
+                @if (!string.IsNullOrEmpty(selectedStatus))
+                {
+                    @(selectedStatus == "ACTIVE" ? "Active Students" : "Drop / Left Students")
+                }
+                else
+                {
+                    <text>All Students</text>
+                }
+            </h5>
+        </div>
+        <span class="badge bg-light text-dark fs-6">@Model.Count() Student(s)</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Admission No</th>
+                        <th>Roll No</th>
+                        <th>Student Name</th>
+                        <th>Father Name</th>
+                        <th>CNIC/B-Form </th>
+                        <th>DOB</th>
+                        <th>Gender</th>
+                        <th>Student Phone</th>
+                        <th>Status</th>
+                        <th>Guardian Name</th>
+                        <th>Relationship</th>
+                        <th>Guardian Phone</th>
+                        <th>Guardian CNIC</th>
+                        <th>Academic Year</th>
+                        <th>Class</th>
+                        <th>Section</th>
+                        <th>Enrollment Date</th>
+                        <th>Enrollment Status</th>
+                        <th>Monthly Fee</th>
+                        <th>Annual Fund</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="20" class="text-center text-muted py-5">
+                                <i class="bi bi-person-x fs-1 d-block mb-2 opacity-25"></i>
+                                No students match the selected filters.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            var hasGuardian = item.guardian.GuardianId > 0;
+                            var hasEnrollment = item.studentEnrollment.EnrollmentId > 0;
+                            var hasFee = item.feeStructure.FeeStructureId > 0;
+                            var isStudentActive = (item.student.CurrentStatus ?? string.Empty).Trim().ToUpperInvariant() == "ACTIVE";
+
+                            <tr>
+                                <td>@item.student.AdmissionNo</td>
+                                <td>@item.studentEnrollment.RollNo</td>
+                                <td class="fw-semibold">@item.student.StudentName</td>
+                                <td>@item.student.FatherName</td>
+                                <td>@item.student.CnicBform</td>
+                                <td class="text-nowrap">@item.student.DateOfBirth.ToString("yyyy-MM-dd")</td>
+                                <td>@item.student.Gender</td>
+                                <td class="text-nowrap">
+                                    <div>@item.student.Phone</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.student.WhatsappNumber))
+                                    {
+                                        <small class="text-muted">WA: @item.student.WhatsappNumber</small>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @(isStudentActive ? "bg-success" : "bg-danger")">
+                                        @item.student.CurrentStatus
+                                    </span>
+                                </td>
+                                <td>@(hasGuardian ? item.guardian.GuardianName : "-")</td>
+                                <td>@(hasGuardian ? item.studentGuardian.Relationship : "-")</td>
+                                <td class="text-nowrap">
+                                    @if (hasGuardian)
+                                    {
+                                        <div>@item.guardian.Phone</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.guardian.WhatsappNumber))
+                                        {
+                                            <small class="text-muted">WA: @item.guardian.WhatsappNumber</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                                <td class="text-nowrap">@(hasGuardian && !string.IsNullOrWhiteSpace(item.guardian.Cnic) ? item.guardian.Cnic : "-")</td>
+                                <td>@(hasEnrollment ? item.academicYear.YearName : "-")</td>
+                                <td>@(hasEnrollment ? item.Class.ClassName : "-")</td>
+                                <td>@(hasEnrollment && item.section != null && !string.IsNullOrWhiteSpace(item.section.SectionName) ? item.section.SectionName : "-")</td>
+                                <td class="text-nowrap">@(hasEnrollment ? item.studentEnrollment.EnrollmentDate.ToString("yyyy-MM-dd") : "-")</td>
+                                <td>@(hasEnrollment ? item.studentEnrollment.Status : "-")</td>
+                                <td class="text-end">@(hasFee ? item.feeStructure.MonthlyFee.ToString("N2") : "-")</td>
+                                <td class="text-end">@(hasFee ? item.feeStructure.AnnualFund.ToString("N2") : "-")</td>
+                                <td class="text-nowrap">
+                                    <div class="action-buttons">
+                                        <a asp-action="Details" asp-route-id="@item.student.StudentId" class="action-btn action-details" title="View Details">
+                                            <i class="bi bi-eye"></i>View
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@item.student.StudentId" class="action-btn action-edit" title="Edit Student">
+                                            <i class="bi bi-pencil"></i>Edit
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@item.student.StudentId" class="action-btn action-delete" title="Delete Student">
+                                            <i class="bi bi-trash"></i>Delete
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('.auto-filter').not('#classDropdown').on('change', function () {
+                $('#studentsFilterForm').submit();
+            });
+
+            $('#classDropdown').on('change', function () {
+                $('#sectionDropdown').val('');
+                $('#sectionDropdown').find('option:not(:first)').remove();
+                $('#studentsFilterForm').submit();
+            });
+
+            var searchTimer;
+            $('#studentSearchInput').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function () { $('#studentsFilterForm').submit(); }, 550);
+            });
+        });
+    </script>
+}
+
+@section Styles {
+    <style>
+
+        /* Minimal Student Statistics Cards */
+        .stat-card {
+            border: 1px solid #e5e9f0;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(20, 35, 60, 0.04);
+            transition: all 0.2s ease;
+        }
+
+            .stat-card .card-body {
+                min-height: 105px;
+            }
+
+            .stat-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 5px 14px rgba(20, 35, 60, 0.08);
+            }
+
+        /* Number */
+        .stat-number {
+            font-size: 1.65rem;
+            font-weight: 600;
+            line-height: 1.2;
+            color: #263b5a;
+            margin-bottom: 3px;
+        }
+
+        /* Labels */
+        .stat-label {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #34445b;
+        }
+
+        .stat-sub {
+            font-size: 0.76rem;
+            font-weight: 400;
+            color: #8993a3;
+            margin-top: 2px;
+        }
+
+        /* Icon container */
+        .stat-icon-wrap {
+            width: 43px;
+            height: 43px;
+            min-width: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* Navy blue - All students */
+        .stat-card-all .stat-icon-wrap {
+            background: #edf2f8;
+            color: #304d73;
+        }
+
+        /* Blue - Active students */
+        .stat-card-active .stat-icon-wrap {
+            background: #edf4f9;
+            color: #365f85;
+        }
+
+        /* Dark red - Drop students */
+        .stat-card-drop .stat-icon-wrap {
+            background: #f9eeee;
+            color: #963f49;
+        }
+
+        /* Selected card */
+        .stat-card-active-sel {
+            border: 1px solid #526b8b;
+            box-shadow: 0 0 0 2px rgba(48, 77, 115, 0.08);
+        }
+
+        .stat-card-drop.stat-card-active-sel {
+            border-color: #963f49;
+            box-shadow: 0 0 0 2px rgba(150, 63, 73, 0.08);
+        }
+    </style>
+}

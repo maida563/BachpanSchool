@@ -1,0 +1,456 @@
+@model BachpanSchool.Models.PurchaseHistoryViewModel
+
+@{
+    ViewData["Title"] = "Purchase Items";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var isDay = Model.DateRange == "day";
+    var isMonth = Model.DateRange == "month";
+    var isCustom = Model.DateRange == "custom" || (!string.IsNullOrEmpty(Model.DateRange) ? false : (Model.DateFrom.HasValue || Model.DateTo.HasValue));
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-bag-check me-2 text-primary"></i>Purchase Items</h2>
+        <p class="text-muted mb-0">View and manage student purchase records — uniforms, books, stationery, and payments.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="CreatePurchase" class="btn btn-primary">
+            <i class="bi bi-bag-plus me-1"></i>Record Purchase
+        </a>
+        <a asp-action="TransactionHistory" class="btn btn-outline-primary">
+            <i class="bi bi-clock-history me-1"></i>Transaction History
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Fees &amp; Charges
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card kpi-card h-100 border-start border-primary border-4">
+            <div class="card-body">
+                <div class="small text-muted">Total Purchases</div>
+                <div class="fs-4 fw-bold text-primary">@Model.TotalAmount.ToString("N2")</div>
+                <small class="text-muted">@Model.Rows.Count record(s)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card kpi-card h-100 border-start border-success border-4">
+            <div class="card-body">
+                <div class="small text-muted">Amount Paid</div>
+                <div class="fs-4 fw-bold text-success">@Model.TotalPaid.ToString("N2")</div>
+                <small class="text-muted">@Model.Rows.Count(r => r.PayStatus == "PAID") fully paid</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card kpi-card h-100 border-start border-danger border-4">
+            <div class="card-body">
+                <div class="small text-muted">Balance Due</div>
+                <div class="fs-4 fw-bold text-danger">@Model.TotalDue.ToString("N2")</div>
+                <small class="text-muted">@Model.Rows.Count(r => r.PayStatus != "PAID") pending</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters – auto-submit on change, no filter button -->
+<form asp-action="PurchaseHistory" method="get" id="purchaseFilterForm" class="card mb-4">
+    <div class="card-header bg-white py-3">
+        <strong><i class="bi bi-funnel me-1"></i>Filter Purchase Items</strong>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Student</label>
+                <select name="studentId" class="form-select auto-filter">
+                    <option value="">All Students</option>
+                    @foreach (var s in Model.Students)
+                    {
+                        <option value="@s.Value" selected="@(Model.StudentId?.ToString() == s.Value ? "selected" : null)">@s.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Academic Year</label>
+                <select name="academicYearId" class="form-select auto-filter">
+                    <option value="">All Years</option>
+                    @foreach (var y in Model.AcademicYears)
+                    {
+                        <option value="@y.Value" selected="@(Model.AcademicYearId?.ToString() == y.Value ? "selected" : null)">@y.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Class</label>
+                <select name="classId" id="phClassDropdown" class="form-select">
+                    <option value="">All Classes</option>
+                    @foreach (var c in Model.Classes)
+                    {
+                        <option value="@c.Value" selected="@(Model.ClassId?.ToString() == c.Value ? "selected" : null)">@c.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2" id="phSectionDiv" style="@(Model.Sections.Any() ? "" : "display:none;")">
+                <label class="form-label">Section</label>
+                <select name="sectionId" id="phSectionDropdown" class="form-select auto-filter">
+                    <option value="">All Sections</option>
+                    @foreach (var s in Model.Sections)
+                    {
+                        <option value="@s.Value" selected="@(Model.SectionId?.ToString() == s.Value ? "selected" : null)">@s.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Search Student</label>
+                <input type="text" name="search" value="@Model.Search" id="phSearchInput" class="form-control" placeholder="Name / Adm# / Roll#" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="statusFilter" class="form-select auto-filter">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.StatusFilter) ? "selected" : null)">All Statuses</option>
+                    <option value="PAID" selected="@(Model.StatusFilter == "PAID" ? "selected" : null)">Paid</option>
+                    <option value="PARTIAL" selected="@(Model.StatusFilter == "PARTIAL" ? "selected" : null)">Partial</option>
+                    <option value="UNPAID" selected="@(Model.StatusFilter == "UNPAID" ? "selected" : null)">Unpaid</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Period</label>
+                <select name="dateRange" id="phDateRange" class="form-select">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.DateRange) && !isCustom ? "selected" : null)">All Time</option>
+                    <option value="today" selected="@(Model.DateRange == "today" ? "selected" : null)">Today</option>
+                    <option value="day" selected="@(isDay ? "selected" : null)">Per Day</option>
+                    <option value="month" selected="@(isMonth ? "selected" : null)">Monthly</option>
+                    <option value="year" selected="@(Model.DateRange == "year" ? "selected" : null)">This Year</option>
+                    <option value="custom" selected="@(isCustom ? "selected" : null)">Date Range (From – To)</option>
+                </select>
+            </div>
+            <div class="col-md-2" id="phDayDiv" style="@(isDay ? "" : "display:none;")">
+                <label class="form-label">Specific Date</label>
+                <input type="date" name="specificDate" id="phSpecificDate" value="@(Model.SpecificDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2" id="phMonthDiv" style="@(isMonth ? "" : "display:none;")">
+                <label class="form-label">Month</label>
+                <input type="month" name="monthInput" id="phMonthInput" value="@(Model.MonthInput ?? DateTime.Today.ToString("yyyy-MM"))" class="form-control" />
+            </div>
+            <div class="col-md-2" id="phDateFromDiv" style="@(isCustom ? "" : "display:none;")">
+                <label class="form-label">From Date</label>
+                <input type="date" name="dateFrom" id="phDateFrom" value="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2" id="phDateToDiv" style="@(isCustom ? "" : "display:none;")">
+                <label class="form-label">To Date</label>
+                <input type="date" name="dateTo" id="phDateTo" value="@(Model.DateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <a asp-action="PurchaseHistory" class="btn btn-outline-secondary w-100">Reset</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Purchase Records Table -->
+<div class="card">
+    <div class="card-header bg-royal text-white d-flex flex-wrap justify-content-between align-items-center py-3">
+        <div>
+            <h5 class="mb-0 text-white fw-bold"><i class="bi bi-bag me-2"></i>Purchase Items &amp; Payment Status</h5>
+            <small class="text-white-50">Once a purchase is paid, the Unpaid option is disabled. Partial payments cannot exceed the actual purchase value.</small>
+        </div>
+        <span class="badge bg-light text-dark fs-6">@Model.Rows.Count Record(s)</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Student</th>
+                        <th>Class / Section</th>
+                        <th>Items</th>
+                        <th>Method</th>
+                        <th class="text-end">Actual Value</th>
+                        <th class="text-end">Paid</th>
+                        <th class="text-end">Balance Due</th>
+                        <th>Status</th>
+                        <th>Mark Paid / Unpaid</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Rows.Any())
+                    {
+                        <tr>
+                            <td colspan="12" class="text-center text-muted py-5">
+                                <i class="bi bi-bag-x fs-1 d-block mb-2 opacity-25"></i>
+                                No purchase records found for the selected filters.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var row in Model.Rows)
+                        {
+                            var p = row.Purchase;
+                            var isPaid = row.PayStatus == "PAID";
+                            var isUnpaid = row.PayStatus == "UNPAID";
+                            var statusBadge = row.PayStatus switch
+                            {
+                                "PAID" => "bg-success",
+                                "PARTIAL" => "bg-info text-dark",
+                                _ => "bg-warning text-dark"
+                            };
+                            var items = p.StudentPurchaseItems.Select(i => $"{i.Product.ProductName} x{i.Quantity}");
+                            <tr>
+                                <td>@p.PurchaseId</td>
+                                <td class="text-nowrap">@p.PurchaseDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <div class="fw-semibold">@p.Student.StudentName</div>
+                                    <small class="text-muted">@p.Student.AdmissionNo</small>
+                                </td>
+                                <td>@row.ClassName / @row.SectionName</td>
+                                <td>
+                                    <div>@string.Join(", ", items)</div>
+                                    @if (!string.IsNullOrWhiteSpace(p.ReferenceNo))
+                                    {
+                                        <small class="text-muted">Ref: @p.ReferenceNo</small>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge @(p.PaymentMethod == "CREDIT" ? "bg-warning text-dark" : "bg-secondary")">
+                                        @p.PaymentMethod
+                                    </span>
+                                </td>
+                                <td class="text-end fw-semibold">@p.TotalAmount.ToString("N2")</td>
+                                <td class="text-end text-success">@row.PaidAmount.ToString("N2")</td>
+                                <td class="text-end @(row.BalanceDue > 0 ? "text-danger fw-semibold" : "text-muted")">
+                                    @row.BalanceDue.ToString("N2")
+                                </td>
+                                <td><span class="badge @statusBadge">@row.PayStatus</span></td>
+                                <td class="text-nowrap">
+                                    <div class="action-buttons">
+                                        <form asp-action="MarkPurchasePaid" asp-route-id="@p.PurchaseId" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit"
+                                                    class="action-btn action-payment"
+                                                    disabled="@(isPaid ? "disabled" : null)"
+                                                    title="@(isPaid ? "Already Paid" : "Mark as Paid")">
+                                                <i class="bi bi-check-circle"></i>Paid
+                                            </button>
+                                        </form>
+                                        <form asp-action="MarkPurchaseUnpaid" asp-route-id="@p.PurchaseId" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit"
+                                                    class="action-btn action-edit"
+                                                    disabled="@((isPaid || isUnpaid) ? "disabled" : null)"
+                                                    title="@(isPaid ? "Unpaid option disabled once paid" : "Already Unpaid")">
+                                                <i class="bi bi-x-circle"></i>Unpaid
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <div class="action-buttons">
+                                        <a asp-action="PurchaseDetails" asp-route-id="@p.PurchaseId" class="action-btn action-details" title="View Receipt">
+                                            <i class="bi bi-receipt"></i>Receipt
+                                        </a>
+                                        @if (!isPaid && row.BalanceDue > 0)
+                                        {
+                                            <button type="button"
+                                                    class="action-btn action-payment open-pay-modal"
+                                                    data-purchase-id="@p.PurchaseId"
+                                                    data-student="@p.Student.StudentName"
+                                                    data-total="@p.TotalAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                                    data-balance="@row.BalanceDue.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                                    title="Record Partial or Full Payment">
+                                                <i class="bi bi-cash"></i>Pay
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Partial / Full Payment Modal for Purchase Items -->
+<div class="modal fade" id="payPurchaseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="PayPurchase" method="post" id="payPurchaseForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="purchaseId" id="modalPurchaseId" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <div class="modal-header bg-royal text-white">
+                    <h5 class="modal-title text-white"><i class="bi bi-cash-coin me-2"></i>Pay Purchase #<span id="modalPurchaseLabel"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <div class="small text-muted">Student</div>
+                        <div class="fw-bold" id="modalStudentName"></div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="p-2 rounded bg-light border">
+                                <div class="small text-muted">Actual Purchase Value</div>
+                                <div class="fw-bold">Rs. <span id="modalTotalValue"></span></div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 rounded bg-light border">
+                                <div class="small text-muted">Remaining Balance</div>
+                                <div class="fw-bold text-danger">Rs. <span id="modalRemainingBalance"></span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Amount Paying Now (Rs.)</label>
+                        <input type="number" name="amount" id="modalPayAmount" step="0.01" min="0.01" class="form-control" required />
+                        <div class="text-danger small mt-1" id="modalPayError" style="display:none;"></div>
+                        <small class="text-muted">Cannot exceed remaining balance / actual purchase value.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method</label>
+                        <select name="paymentMethod" class="form-select">
+                            <option value="CASH">Cash</option>
+                            <option value="BANK">Bank</option>
+                            <option value="ONLINE">Online</option>
+                            <option value="CARD">Card</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Reference No. (Optional)</label>
+                        <input type="text" name="referenceNo" class="form-control" maxlength="100" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="modalSubmitBtn">Confirm Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            function submitForm() {
+                $('#purchaseFilterForm').submit();
+            }
+
+            $('.auto-filter').on('change', submitForm);
+
+            $('#phClassDropdown').on('change', function () {
+                $('#phSectionDropdown').val('');
+                $('#phSectionDropdown').find('option:not(:first)').remove();
+                submitForm();
+            });
+
+            var searchTimer;
+            $('#phSearchInput').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(submitForm, 550);
+            });
+
+            function syncDateFields(shouldSubmit) {
+                var mode = $('#phDateRange').val();
+                $('#phDayDiv').toggle(mode === 'day');
+                $('#phMonthDiv').toggle(mode === 'month');
+                $('#phDateFromDiv, #phDateToDiv').toggle(mode === 'custom');
+
+                if (mode !== 'day') $('#phSpecificDate').val('');
+                if (mode !== 'month') $('#phMonthInput').val('');
+                if (mode !== 'custom') { $('#phDateFrom').val(''); $('#phDateTo').val(''); }
+
+                if (mode === 'month' && !$('#phMonthInput').val()) {
+                    var now = new Date();
+                    $('#phMonthInput').val(now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+                }
+
+                if (shouldSubmit && (mode === '' || mode === 'today' || mode === 'year' || mode === 'month')) {
+                    submitForm();
+                }
+            }
+
+            $('#phDateRange').on('change', function () {
+                syncDateFields(true);
+            });
+
+            $('#phSpecificDate, #phMonthInput').on('change', submitForm);
+            $('#phDateFrom, #phDateTo').on('change', function () {
+                if ($('#phDateFrom').val() || $('#phDateTo').val()) {
+                    submitForm();
+                }
+            });
+
+            // Pay Partial / Full modal with strict cap at remaining balance & actual purchase value
+            var maxPayAllowed = 0;
+            var payModal = new bootstrap.Modal(document.getElementById('payPurchaseModal'));
+
+            $('.open-pay-modal').on('click', function () {
+                var pid = $(this).data('purchase-id');
+                var student = $(this).data('student');
+                var total = parseFloat($(this).data('total')) || 0;
+                var bal = parseFloat($(this).data('balance')) || 0;
+                maxPayAllowed = Math.min(bal, total);
+
+                $('#modalPurchaseId').val(pid);
+                $('#modalPurchaseLabel').text(pid);
+                $('#modalStudentName').text(student);
+                $('#modalTotalValue').text(total.toFixed(2));
+                $('#modalRemainingBalance').text(bal.toFixed(2));
+                $('#modalPayAmount').val(maxPayAllowed.toFixed(2)).attr('max', maxPayAllowed.toFixed(2));
+                $('#modalPayError').hide().text('');
+                $('#modalSubmitBtn').prop('disabled', false);
+                payModal.show();
+            });
+
+            $('#modalPayAmount').on('input change', function () {
+                var val = parseFloat($(this).val());
+                if (isNaN(val) || val <= 0) {
+                    $('#modalPayError').text('Amount must be greater than zero.').show();
+                    $('#modalSubmitBtn').prop('disabled', true);
+                } else if (val > maxPayAllowed) {
+                    $('#modalPayError').text('Amount cannot be greater than the remaining balance / actual value (Rs. ' + maxPayAllowed.toFixed(2) + ').').show();
+                    $('#modalSubmitBtn').prop('disabled', true);
+                } else {
+                    $('#modalPayError').hide();
+                    $('#modalSubmitBtn').prop('disabled', false);
+                }
+            });
+
+            $('#payPurchaseForm').on('submit', function (e) {
+                var val = parseFloat($('#modalPayAmount').val());
+                if (isNaN(val) || val <= 0 || val > maxPayAllowed) {
+                    e.preventDefault();
+                    $('#modalPayError').text('Enter a valid amount up to Rs. ' + maxPayAllowed.toFixed(2) + '.').show();
+                }
+            });
+        });
+    </script>
+}

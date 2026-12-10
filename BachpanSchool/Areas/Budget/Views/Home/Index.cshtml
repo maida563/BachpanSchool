@@ -1,0 +1,294 @@
+@model BudgetDashboardViewModel
+@{
+    ViewData["Title"] = "Budget Overview";
+    var maxMonth = Model.MonthlySpend.Count > 0 ? Model.MonthlySpend.Max(m => m.Amount) : 0m;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Budget Overview</h2>
+        <p class="text-muted">Total budget, money spent, money remaining and stock for the selected academic year.</p>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label class="small text-muted fw-semibold" for="yearSel">Academic Year</label>
+        <select id="yearSel" name="academicYearId" asp-items="Model.Years" class="form-select" onchange="this.form.submit()"></select>
+    </form>
+</div>
+
+<partial name="_Alerts" />
+
+@if (Model.Year == null)
+{
+    <div class="alert alert-warning">
+        No academic year exists yet. Create one in <a asp-area="Students" asp-controller="AcademicYears" asp-action="Index">Students &rsaquo; Academic Years</a> first.
+    </div>
+    return;
+}
+
+@if (!Model.OpeningBalanceSet && (Model.TotalBudget ?? 0m) == 0m)
+{
+    <div class="card border-0 shadow-sm mb-4" style="border-left:5px solid #e12529 !important">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="fw-bold fs-5"><span class="badge bg-danger me-2">Step 1</span>Enter the money the school already has for @Model.Year.YearName</div>
+                <div class="text-muted">The Total Budget is the money the school already has plus everything it receives: student fees, store sales and other funds. Spending can never be more than the Total Budget.</div>
+            </div>
+            <a asp-action="SetTotal" asp-route-academicYearId="@Model.Year.AcademicYearId" class="btn btn-danger btn-lg">Set Total Budget</a>
+        </div>
+    </div>
+}
+
+<!-- KPI row: total -> spent -> remaining -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="kpi-label">Total Budget</div>
+                    <a asp-action="SetTotal" asp-route-academicYearId="@Model.Year.AcademicYearId" class="small">Add funds / Edit</a>
+                </div>
+                <div class="kpi-value">Rs. @((Model.TotalBudget ?? 0m).ToString("N0"))</div>
+                <div class="row g-2 mt-1 small text-center">
+                    <div class="col-3"><div class="text-muted">Already had</div><div class="fw-semibold">Rs. @Model.OpeningBalance.ToString("N0")</div></div>
+                    <div class="col-3"><div class="text-muted">Student fees</div><div class="fw-semibold text-success">+ Rs. @Model.FeeIncome.ToString("N0")</div></div>
+                    <div class="col-3"><div class="text-muted">Store sales</div><div class="fw-semibold text-success">+ Rs. @Model.StoreIncome.ToString("N0")</div></div>
+                    <div class="col-3"><div class="text-muted">Other funds</div><div class="fw-semibold text-success">+ Rs. @Model.OtherFunds.ToString("N0")</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="kpi-label">Spent (Expenses)</div>
+                <div class="kpi-value">Rs. @Model.TotalSpent.ToString("N0")</div>
+                <div class="mt-2"><partial name="_UsageBar" model="new[] { Model.TotalBudget ?? 0m, Model.TotalSpent }" /></div>
+                <div class="kpi-sub">Deducted from the Total Budget</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="kpi-label">Remaining Budget</div>
+                <div class="kpi-value @(Model.Remaining == 0 ? "text-danger" : "")">Rs. @Model.Remaining.ToString("N0")</div>
+                <div class="kpi-sub">@(Model.Remaining == 0 ? "No money left: new spending is blocked" : "Total Budget minus spent")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Connected modules: student fees and teacher salaries -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <strong><i class="bi bi-people me-1"></i>Student Fees (income)</strong>
+                <a asp-area="Students" asp-controller="StudentCharges" asp-action="Index" asp-route-filterByMonth="false" class="btn btn-sm btn-outline-primary">Open Fees &amp; Charges</a>
+            </div>
+            <div class="card-body">
+                <div class="row text-center g-2">
+                    <div class="col-3"><div class="kpi-label">Expected</div><div class="fw-bold amount">Rs. @Model.ExpectedFeeIncome.ToString("N0")</div><div class="small text-muted">@Model.EnrolledStudents students</div></div>
+                    <div class="col-3"><div class="kpi-label">Collected</div><div class="fw-bold amount text-success">Rs. @Model.FeeIncome.ToString("N0")</div></div>
+                    <div class="col-3"><div class="kpi-label">Outstanding</div><div class="fw-bold amount text-danger">Rs. @Model.FeeOutstanding.ToString("N0")</div></div>
+                    <div class="col-3"><div class="kpi-label">Store sales</div><div class="fw-bold amount">Rs. @Model.StoreIncome.ToString("N0")</div></div>
+                </div>
+                <div class="small text-muted mt-3"><i class="bi bi-info-circle me-1"></i>Fees collected and store sales are added to the Total Budget automatically. Outstanding fees are added when they are paid.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <strong><i class="bi bi-person-badge me-1"></i>Teacher Salaries (expense)</strong>
+                <a asp-area="Teachers" asp-controller="TeacherPayrolls" asp-action="Index" class="btn btn-sm btn-outline-primary">Open Payroll</a>
+            </div>
+            <div class="card-body">
+                <div class="row text-center g-2">
+                    <div class="col-6"><div class="kpi-label">Salaries paid</div><div class="fw-bold amount">Rs. @Model.SalarySpent.ToString("N0")</div><div class="small text-muted">@Model.SalaryPayments payment(s)</div></div>
+                    <div class="col-6"><div class="kpi-label">Share of spending</div><div class="fw-bold amount">@(Model.TotalSpent > 0 ? Math.Round(Model.SalarySpent * 100m / Model.TotalSpent, 0) : 0)%</div></div>
+                </div>
+                <div class="small text-muted mt-3"><i class="bi bi-arrow-repeat me-1"></i>Salaries marked <em>Paid</em> in Teacher &rsaquo; Payroll are added to expenses automatically, only when the school has enough money@(Model.SalariesSynced > 0 ? $" ({Model.SalariesSynced} change(s) just synced)" : "").</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Category table -->
+    <div class="col-xl-7">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <strong>Spending by Category</strong>
+                <a asp-controller="Expenses" asp-action="Create" asp-route-academicYearId="@Model.Year.AcademicYearId" class="btn btn-sm btn-outline-primary">+ Add Expense</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-end">Spent</th>
+                            <th class="text-end">Share</th>
+                            <th style="width:35%">Share of Total Budget</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <tr>
+                                <td class="fw-semibold">
+                                    @if (c.BudgetCategoryId.HasValue)
+                                    {
+                                        <a asp-controller="Expenses" asp-action="Index" asp-route-academicYearId="@Model.Year.AcademicYearId" asp-route-budgetCategoryId="@c.BudgetCategoryId" class="text-decoration-none">@BudgetText.Pretty(c.CategoryName)</a>
+                                    }
+                                    else
+                                    {
+                                        @c.CategoryName
+                                    }
+                                </td>
+                                <td class="text-end amount">@c.Spent.ToString("N0")</td>
+                                <td class="text-end amount">@(Model.TotalSpent > 0 ? Math.Round(c.Spent * 100m / Model.TotalSpent, 0) : 0)%</td>
+                                <td>
+                                    @if (c.Spent == 0)
+                                    {
+                                        <span class="text-muted small">Nothing spent</span>
+                                    }
+                                    else
+                                    {
+                                        <partial name="_UsageBar" model="new[] { Model.TotalBudget ?? 0m, c.Spent }" />
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold">
+                            <td>Total</td>
+                            <td class="text-end amount">@Model.TotalSpent.ToString("N0")</td>
+                            <td class="text-end amount">100%</td>
+                            <td class="small text-muted">Remaining: Rs. @Model.Remaining.ToString("N0")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly spending chart -->
+    <div class="col-xl-5">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <strong>Monthly Spending</strong>
+                <div class="small text-muted">Expenses per month, @Model.Year.YearName (hover a bar for the amount)</div>
+            </div>
+            <div class="card-body">
+                @if (maxMonth == 0)
+                {
+                    <div class="text-center text-muted py-5">No expenses recorded for this year yet.</div>
+                }
+                else
+                {
+                    <div class="spend-chart" role="img" aria-label="Monthly spending column chart">
+                        @foreach (var m in Model.MonthlySpend)
+                        {
+                            var h = maxMonth > 0 ? (double)(m.Amount / maxMonth) * 100.0 : 0;
+                            <div class="spend-col" tabindex="0" aria-label="@m.FullLabel: Rs. @m.Amount.ToString("N0")">
+                                <div class="spend-bar" style="height:@h.ToString("0.##", inv)%">
+                                </div>
+                                <span class="spend-tip" style="bottom:calc(@h.ToString("0.##", inv)% + 6px)">@m.FullLabel<br /><strong>Rs. @m.Amount.ToString("N0")</strong></span>
+                            </div>
+                        }
+                    </div>
+                    <div class="spend-labels">
+                        @foreach (var m in Model.MonthlySpend)
+                        {
+                            <span>@m.Label</span>
+                        }
+                    </div>
+                    <details class="mt-3 small">
+                        <summary class="text-muted">Show as table</summary>
+                        <table class="table table-sm mt-2 mb-0">
+                            <tbody>
+                                @foreach (var m in Model.MonthlySpend)
+                                {
+                                    <tr><td>@m.FullLabel</td><td class="text-end amount">Rs. @m.Amount.ToString("N0")</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </details>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Stock alarms -->
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>Stock Alerts</strong>
+                    <div class="small text-muted">Stock value on hand: Rs. @Model.StockValue.ToString("N0")</div>
+                </div>
+                <a asp-controller="Stock" asp-action="LowStock" class="btn btn-sm btn-outline-danger">All alerts</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Item</th><th class="text-center">Available</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @if (!Model.LowStock.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-check-circle me-1"></i>All items are above their alert level.</td></tr>
+                        }
+                        @foreach (var r in Model.LowStock)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@r.Product.ProductName</div>
+                                    <div class="small text-muted">@BudgetText.Pretty(r.CategoryName)@(r.Product.Class != null ? " · " + r.Product.Class.ClassName : "")@(r.Product.Size != null ? " · Size " + r.Product.Size : "")</div>
+                                </td>
+                                <td class="text-center amount">@r.Available <span class="text-muted small">/ @r.Product.ReorderLevel</span></td>
+                                <td><partial name="_StockStatus" model="r.Status" /></td>
+                                <td class="text-end"><a asp-controller="Stock" asp-action="Receive" asp-route-productId="@r.Product.ProductId" class="btn btn-sm btn-primary">Restock</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent expenses -->
+    <div class="col-xl-6">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <strong>Recent Expenses</strong>
+                <a asp-controller="Expenses" asp-action="Create" class="btn btn-sm btn-danger">+ Add Expense</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Date</th><th>Description</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        @if (!Model.RecentExpenses.Any())
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-4">No expenses yet.</td></tr>
+                        }
+                        @foreach (var e in Model.RecentExpenses)
+                        {
+                            <tr>
+                                <td class="text-nowrap small">@e.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <div class="text-truncate" style="max-width:340px" title="@e.Description">@e.Description</div>
+                                    <div class="small text-muted">@BudgetText.Pretty(e.BudgetCategory?.CategoryName)@(e.Budget != null ? " · " + e.Budget.BudgetName : "")</div>
+                                </td>
+                                <td class="text-end amount">Rs. @e.Amount.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

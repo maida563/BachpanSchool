@@ -1,0 +1,59 @@
+@model BachpanSchool.Models.StudentAttendanceFormViewModel
+
+@{
+    ViewData["Title"] = "Create Attendance Record";
+}
+
+<h1>Create Attendance Record</h1>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Attendance.EnrollmentId" class="form-label">Student Enrollment</label>
+                <select asp-for="Attendance.EnrollmentId" asp-items="Model.Enrollments" class="form-select">
+                    <option value="">-- Select Student Enrollment --</option>
+                </select>
+                <span asp-validation-for="Attendance.EnrollmentId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Attendance.AttendanceDate" class="form-label">Attendance Date</label>
+                <input asp-for="Attendance.AttendanceDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                <span asp-validation-for="Attendance.AttendanceDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Attendance.Status" class="form-label">Status</label>
+                <select asp-for="Attendance.Status" asp-items="Model.Statuses" class="form-select"></select>
+                <span asp-validation-for="Attendance.Status" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Attendance.Remarks" class="form-label">Remarks</label>
+                <input asp-for="Attendance.Remarks" class="form-control" />
+                <span asp-validation-for="Attendance.Remarks" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Attendance.RecordedBy" class="form-label">Recorded By (Optional)</label>
+                <select asp-for="Attendance.RecordedBy" asp-items="Model.Users" class="form-select">
+                    <option value="">-- Not Specified --</option>
+                </select>
+                <span asp-validation-for="Attendance.RecordedBy" class="text-danger"></span>
+            </div>
+
+            <div class="mt-3">
+                <input type="submit" value="Create" class="btn btn-primary" />
+                <a asp-action="Index" class="btn btn-secondary ms-2">Back to List</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -1,0 +1,52 @@
+@*
+    Shared shell for the Student, Teacher and Budget modules - the same
+    navbar, sidebar and content area as the Examination module.
+    A module's own _Layout.cshtml sets Layout = "_ModuleLayout", fills
+    ViewData["ModuleTitle"/"ModuleIcon"/"ModuleSubtitle"] and defines
+    @section Sidebar { ...links... }.
+*@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bachpan School</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @RenderSection("ModuleStyles", required: false)
+    <link rel="stylesheet" href="~/css/exam-shell.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
+</head>
+<body class="exam-shell">
+
+    <partial name="_ExamNavbar" />
+
+    <div class="workspace-wrapper">
+        <aside class="left-sidebar d-print-none">
+            <div class="sidebar-brand-block">
+                <div class="sidebar-brand-icon">
+                    <i class="bi @(ViewData["ModuleIcon"] ?? "bi-mortarboard-fill")"></i>
+                </div>
+                <div>
+                    <div class="sidebar-brand-title">Bachpan School</div>
+                    <div class="sidebar-brand-subtitle">@(ViewData["ModuleSubtitle"] ?? "Module")</div>
+                </div>
+            </div>
+
+            @RenderSection("Sidebar", required: true)
+        </aside>
+
+        <main class="main-content-area" role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <partial name="_NavyFooter" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

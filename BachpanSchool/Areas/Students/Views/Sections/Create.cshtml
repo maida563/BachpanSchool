@@ -1,0 +1,46 @@
+@model BachpanSchool.Models.Section
+
+@{
+    ViewData["Title"] = "Create Section";
+    var classes = ViewBag.Classes as List<SelectListItem> ?? new List<SelectListItem>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Add New Section</h2>
+        <p class="text-muted mb-0">Add a section under a class (only active sections appear in student admission dropdowns).</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Sections</a>
+</div>
+
+<div class="card border-0 shadow-sm col-md-7">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="ClassId" class="form-label">Class</label>
+                <select asp-for="ClassId" asp-items="classes" class="form-select">
+                    <option value="">-- Select Class --</option>
+                </select>
+                <span asp-validation-for="ClassId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="SectionName" class="form-label">Section Name</label>
+                <input asp-for="SectionName" class="form-control" maxlength="30" placeholder="e.g. A, B, Green" />
+                <span asp-validation-for="SectionName" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save Section</button>
+                <a asp-action="Index" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

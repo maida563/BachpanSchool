@@ -1,0 +1,93 @@
+@model BachpanSchool.Models.SectionIndexViewModel
+
+@{
+    ViewData["Title"] = "Sections";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Sections Management</h2>
+        <p class="text-muted mb-0">Create and manage class sections (e.g. A, B, Rose, Tulip) used in student admissions and attendance.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Create" asp-route-classId="@Model.ClassId" class="btn btn-primary">+ Add New Section</a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Index" method="get" id="sectionsFilterForm" class="card border-0 shadow-sm mb-4">
+    <div class="card-body row g-3 align-items-end">
+        <div class="col-md-4">
+            <label asp-for="ClassId" class="form-label">Filter by Class</label>
+            <select asp-for="ClassId" asp-items="Model.Classes" class="form-select" onchange="this.form.submit()">
+                <option value="">All Classes</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <a asp-action="Index" class="btn btn-outline-secondary w-100">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <strong>All Sections</strong>
+        <span class="badge bg-secondary">@Model.Sections.Count Section(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Class</th>
+                    <th>Section Name</th>
+                    <th>Status</th>
+                    <th class="text-center">Enrollments</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Sections.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No sections found. Click <strong>+ Add New Section</strong> to create one.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Sections)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.ClassName</td>
+                            <td>@item.SectionEntity.SectionName</td>
+                            <td>
+                                <span class="badge @(item.SectionEntity.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(item.SectionEntity.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-center">@item.EnrollmentCount</td>
+                            <td class="text-nowrap">
+                                <a asp-action="Details" asp-route-id="@item.SectionEntity.SectionId" class="btn btn-sm btn-info">Details</a>
+                                <a asp-action="Edit" asp-route-id="@item.SectionEntity.SectionId" class="btn btn-sm btn-warning">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@item.SectionEntity.SectionId" class="btn btn-sm btn-danger">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

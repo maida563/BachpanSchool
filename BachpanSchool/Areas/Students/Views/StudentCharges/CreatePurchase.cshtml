@@ -1,0 +1,241 @@
+@model BachpanSchool.Models.StudentPurchaseCreateViewModel
+
+@{
+    ViewData["Title"] = "Record Purchase Items";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Record Student Purchase Items</h2>
+        <p class="text-muted mb-0">Add uniform, books, or stationery purchases to a student record and update inventory.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="PurchaseHistory" class="btn btn-outline-primary">
+            <i class="bi bi-bag-check me-1"></i>View Purchase Items
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Fees &amp; Charges
+        </a>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+}
+
+<form asp-action="CreatePurchase" method="post" class="card border-0 shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-body">
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label asp-for="StudentId" class="form-label">Student</label>
+                <select asp-for="StudentId" asp-items="Model.Students" class="form-select">
+                    <option value="">-- Select Student --</option>
+                </select>
+                <span asp-validation-for="StudentId" class="text-danger"></span>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="AcademicYearId" class="form-label">Academic Year</label>
+                <select asp-for="AcademicYearId" asp-items="Model.AcademicYears" class="form-select"></select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="PaymentMethod" class="form-label">Payment Method</label>
+                <select asp-for="PaymentMethod" class="form-select" id="purchasePayMethod">
+                    <option value="CASH">Cash</option>
+                    <option value="BANK">Bank</option>
+                    <option value="ONLINE">Online</option>
+                    <option value="CARD">Card</option>
+                    <option value="CREDIT">Credit (Due)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ReferenceNo" class="form-label">Reference No.</label>
+                <input asp-for="ReferenceNo" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="RecordedBy" class="form-label">Recorded By</label>
+                <select asp-for="RecordedBy" asp-items="Model.Users" class="form-select">
+                    <option value="">-- User --</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Purchase Items</h5>
+            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">+ Add Product</button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:70%">Product (Price &amp; Stock)</th>
+                        <th style="width:20%">Quantity</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="purchaseLines">
+                    @for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <select name="Lines[@i].ProductId" class="form-select product-select">
+                                    <option value="0">-- Select Product --</option>
+                                    @foreach (var p in Model.Products)
+                                    {
+                                        <option value="@p.Value" selected="@(Model.Lines[i].ProductId.ToString() == p.Value ? "selected" : null)">@p.Text</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <input name="Lines[@i].Quantity" type="number" min="1" value="@Model.Lines[i].Quantity" class="form-control" />
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-line">Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PAYMENT AT THE COUNTER -->
+        <div class="border rounded-3 p-3 mb-3 bg-light">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                <strong>Payment</strong>
+                <span class="fs-5">Total: <strong id="purchaseTotal">Rs. 0</strong></span>
+            </div>
+            <div class="btn-group w-100 mb-3" role="group" aria-label="Payment status">
+                <input type="radio" class="btn-check pay-status" name="PaymentStatus" id="payFull" value="FULL" @(Model.PaymentStatus == "FULL" ? "checked" : "")>
+                <label class="btn btn-outline-success" for="payFull"><i class="bi bi-check-circle me-1"></i>Paid in full now</label>
+                <input type="radio" class="btn-check pay-status" name="PaymentStatus" id="payNone" value="NONE" @(Model.PaymentStatus == "NONE" ? "checked" : "")>
+                <label class="btn btn-outline-danger" for="payNone"><i class="bi bi-hourglass-split me-1"></i>Not paid &mdash; add to dues</label>
+                <input type="radio" class="btn-check pay-status" name="PaymentStatus" id="payPartial" value="PARTIAL" @(Model.PaymentStatus == "PARTIAL" ? "checked" : "")>
+                <label class="btn btn-outline-warning" for="payPartial"><i class="bi bi-pie-chart me-1"></i>Partly paid</label>
+            </div>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4" id="amountPaidDiv">
+                    <label asp-for="AmountPaidNow" class="form-label"></label>
+                    <input asp-for="AmountPaidNow" type="number" min="1" step="0.01" class="form-control" id="amountPaidNow" />
+                    <span asp-validation-for="AmountPaidNow" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4" id="purchaseDueDateDiv">
+                    <label asp-for="DueDate" class="form-label">Pay remaining by</label>
+                    <input asp-for="DueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <div id="dueNote" class="small fw-semibold"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-info mb-3">
+            Available stock is verified before saving. Inventory is automatically deducted using <code>SOLD</code> transactions.
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="PurchaseHistory" class="btn btn-light border">Cancel</a>
+            <button type="submit" id="savePurchaseBtn" class="btn btn-primary">Save Purchase Items</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const body = document.getElementById('purchaseLines');
+            const add = document.getElementById('addLine');
+            const options = `@Html.Raw(string.Join("", Model.Products.Select(p => $"<option value='{p.Value}'>{System.Net.WebUtility.HtmlEncode(p.Text)}</option>")))`;
+
+            function renumber() {
+                [...body.querySelectorAll('tr')].forEach((tr, i) => {
+                    tr.querySelector('select').name = `Lines[${i}].ProductId`;
+                    tr.querySelector('input').name = `Lines[${i}].Quantity`;
+                });
+            }
+
+            add.addEventListener('click', () => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td><select class="form-select product-select"><option value="0">-- Select Product --</option>${options}</select></td><td><input type="number" min="1" value="1" class="form-control"/></td><td><button type="button" class="btn btn-sm btn-outline-danger remove-line">Remove</button></td>`;
+                body.appendChild(tr);
+                renumber();
+            });
+
+            body.addEventListener('click', e => {
+                if (e.target.classList.contains('remove-line')) {
+                    if (body.querySelectorAll('tr').length > 1) {
+                        e.target.closest('tr').remove();
+                        renumber();
+                    }
+                }
+            });
+
+            const prices = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ProductPrices.ToDictionary(k => k.Key.ToString(), v => v.Value)));
+            const fmt = n => 'Rs. ' + n.toLocaleString('en-PK', { maximumFractionDigits: 2 });
+
+            function total() {
+                let t = 0;
+                body.querySelectorAll('tr').forEach(tr => {
+                    const pid = tr.querySelector('select').value;
+                    const qty = parseInt(tr.querySelector('input').value) || 0;
+                    t += (prices[pid] || 0) * qty;
+                });
+                return t;
+            }
+
+            function refreshPayment() {
+                const t = total();
+                const status = $(".pay-status:checked").val() || "FULL";
+                $("#purchaseTotal").text(fmt(t));
+                $("#amountPaidDiv").toggle(status === "PARTIAL");
+                $("#purchaseDueDateDiv").toggle(status !== "FULL");
+
+                const rawPaid = parseFloat($("#amountPaidNow").val()) || 0;
+                const amountInput = $("#amountPaidNow");
+                if (t > 0) {
+                    amountInput.attr("max", t.toFixed(2));
+                } else {
+                    amountInput.removeAttr("max");
+                }
+
+                if (status === "PARTIAL" && t > 0 && rawPaid > t) {
+                    $("#dueNote").html(`<span class="text-danger fw-bold">Amount paid now (${fmt(rawPaid)}) cannot be greater than the actual value (${fmt(t)}).</span>`);
+                    $("#savePurchaseBtn").prop("disabled", true);
+                    return;
+                }
+
+                $("#savePurchaseBtn").prop("disabled", false);
+                const paid = status === "FULL" ? t : status === "PARTIAL" ? Math.min(t, Math.max(0, rawPaid)) : 0;
+                const due = Math.max(0, t - paid);
+                $("#dueNote").html(due > 0
+                    ? `<span class="text-danger">${fmt(due)} will be saved as remaining due</span>`
+                    : `<span class="text-success">Nothing will be due</span>`);
+            }
+
+            $("form").on("submit", function (e) {
+                const status = $(".pay-status:checked").val() || "FULL";
+                const t = total();
+                const rawPaid = parseFloat($("#amountPaidNow").val()) || 0;
+                if (status === "PARTIAL" && t > 0 && rawPaid > t) {
+                    e.preventDefault();
+                    refreshPayment();
+                }
+            });
+
+            $("#purchasePayMethod").on("change", function () {
+                if ($(this).val() === "CREDIT") { $("#payNone").prop("checked", true); refreshPayment(); }
+            });
+            $(".pay-status").on("change", refreshPayment);
+            $("#amountPaidNow").on("input", refreshPayment);
+            body.addEventListener('change', refreshPayment);
+            body.addEventListener('input', refreshPayment);
+            add.addEventListener('click', () => setTimeout(refreshPayment));
+            body.addEventListener('click', () => setTimeout(refreshPayment));
+            refreshPayment();
+
+            renumber();
+        })();
+    </script>
+}

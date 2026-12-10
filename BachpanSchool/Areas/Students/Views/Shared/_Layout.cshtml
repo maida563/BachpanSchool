@@ -1,0 +1,84 @@
+@*
+    Student module layout - uses the shared Examination-style shell
+    (Views/Shared/_ModuleLayout.cshtml). Only the sidebar links are defined here;
+    every link and its active state are the same as before.
+*@
+@{
+    Layout = "_ModuleLayout";
+    ViewData["ModuleTitle"] = "Student Management";
+    ViewData["ModuleSubtitle"] = "Student Module";
+    ViewData["ModuleIcon"] = "bi-people-fill";
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+
+    string NavActive(string controller, string? action = null)
+    {
+        if (!string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase))
+            return "";
+        if (action == null)
+            return "active";
+        return string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    }
+}
+
+@section Sidebar {
+    <div class="sidebar-section-label">Students</div>
+    <a asp-controller="Home" asp-action="Index" class="sidebar-stack-item @NavActive("Home")">
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+    </a>
+    <a asp-controller="Students" asp-action="Index" class="sidebar-stack-item @(currentController == "Students" && currentAction != "Create" ? "active" : "")">
+        <i class="bi bi-people"></i><span>All Students</span>
+    </a>
+    <a asp-controller="Students" asp-action="Create" class="sidebar-stack-item @NavActive("Students", "Create")">
+        <i class="bi bi-person-plus"></i><span>New Admission</span>
+    </a>
+    <a asp-controller="StudentAttendances" asp-action="Index" class="sidebar-stack-item @(currentController == "StudentAttendances" && currentAction != "Mark" ? "active" : "")">
+        <i class="bi bi-calendar-check"></i><span>Student Attendance</span>
+    </a>
+    <a asp-controller="StudentAttendances" asp-action="Mark" class="sidebar-stack-item @NavActive("StudentAttendances", "Mark")">
+        <i class="bi bi-check2-square"></i><span>Mark Attendance</span>
+    </a>
+    @if (User.IsInRole("ADMIN"))
+    {
+        <a asp-controller="Notifications" asp-action="Index" class="sidebar-stack-item @NavActive("Notifications")">
+            <i class="bi bi-whatsapp"></i><span>Send Notification</span>
+        </a>
+    }
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Fees &amp; Charges</div>
+    <a asp-controller="StudentCharges" asp-action="Index" class="sidebar-stack-item @(currentController == "StudentCharges" && currentAction is not ("Create" or "CreatePurchase" or "NextSession" or "GenerateFees") ? "active" : "")">
+        <i class="bi bi-cash-stack"></i><span>Fees &amp; Charges</span>
+    </a>
+    <a asp-controller="StudentCharges" asp-action="GenerateFees" class="sidebar-stack-item @NavActive("StudentCharges", "GenerateFees")">
+        <i class="bi bi-lightning-charge"></i><span>Generate Fees</span>
+    </a>
+    <a asp-controller="StudentCharges" asp-action="PayFees" class="sidebar-stack-item @NavActive("StudentCharges", "Pay")">
+        <i class="bi bi-credit-card"></i><span>Pay Now</span>
+    </a>
+    <a asp-controller="StudentCharges" asp-action="Create" class="sidebar-stack-item @NavActive("StudentCharges", "Create")">
+        <i class="bi bi-plus-circle"></i><span>Add Charge / Discount</span>
+    </a>
+    <a asp-controller="StudentCharges" asp-action="CreatePurchase" class="sidebar-stack-item @NavActive("StudentCharges", "CreatePurchase")">
+        <i class="bi bi-bag-plus"></i><span>Purchase Items</span>
+    </a>
+    <a asp-controller="StudentCharges" asp-action="NextSession" class="sidebar-stack-item @NavActive("StudentCharges", "NextSession")">
+        <i class="bi bi-graph-up-arrow"></i><span>Fee Increase &amp; Session</span>
+    </a>
+    <a asp-area="Students" asp-controller="StudentPromotion" asp-action="Index" class="sidebar-stack-item @NavActive("StudentPromotion", "Index")">
+        <i class="bi bi-graph-up-arrow"></i><span>Student Promotion</span>
+    </a>
+
+    @* Academic Setup links are kept on the Dashboard only *@
+}
+
+@section Styles {
+    @RenderSection("Styles", required: false)
+}
+
+@section Scripts {
+    @RenderSection("Scripts", required: false)
+}
+
+@RenderBody()

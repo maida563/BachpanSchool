@@ -1,0 +1,149 @@
+
+@model BachpanSchool.Models.TeacherAssignment
+
+@{
+    ViewData["Title"] = "Teacher Assignment Details";
+
+    bool isActive = !Model.EndDate.HasValue ||
+                    Model.EndDate.Value >= DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="teacher-page">
+    <div class="teacher-layout">
+
+
+        <main class="teacher-content">
+
+            <div class="page-heading">
+                <div>
+                    <h2>Teacher Assignment Details</h2>
+                    <p>View complete information about this teaching assignment.</p>
+                </div>
+            </div>
+
+            <div class="teacher-details-card">
+
+                <div class="teacher-card-header">
+                    <h4>Assignment Information</h4>
+                    <p>Complete details of the selected teacher assignment.</p>
+                </div>
+
+                <div class="teacher-card-body">
+
+                    <h5 class="teacher-section-title">Teacher and Class Information</h5>
+
+                    <div class="teacher-info-grid">
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Teacher Name</div>
+                            <div class="teacher-info-value">
+                                @(Model.Teacher?.TeacherName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Teacher Code</div>
+                            <div class="teacher-info-value">
+                                @(Model.Teacher?.TeacherCode ?? "N/A")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Academic Year</div>
+                            <div class="teacher-info-value">
+                                @(Model.AcademicYear?.YearName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Class</div>
+                            <div class="teacher-info-value">
+                                @(Model.Class?.ClassName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Section</div>
+                            <div class="teacher-info-value">
+                                @(Model.Section?.SectionName ?? "No Section Assigned")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Subject</div>
+                            <div class="teacher-info-value">
+                                @(Model.Subject?.SubjectName ?? "N/A")
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <h5 class="teacher-section-title">Assignment Duration</h5>
+
+                    <div class="teacher-info-grid">
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Start Date</div>
+                            <div class="teacher-info-value">
+                                @Model.StartDate.ToString("dd MMM yyyy")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">End Date</div>
+                            <div class="teacher-info-value">
+                                @(Model.EndDate?.ToString("dd MMM yyyy") ?? "Ongoing")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Assignment Status</div>
+                            <div class="teacher-info-value">
+                                @if (isActive)
+                                {
+                                    <span class="teacher-status">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="teacher-status inactive">Completed</span>
+                                }
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="teacher-card-body">
+                    <div class="teacher-actions">
+
+                        <a asp-action="Edit"
+                           asp-route-id="@Model.AssignmentId"
+                           class="btn-teacher-primary">
+                            <i class="bi bi-pencil-square"></i>
+                            Edit Assignment
+                        </a>
+
+                        <a asp-action="Index"
+                           class="btn-teacher-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Back to Assignments
+                        </a>
+
+                        <a asp-controller="Teachers"
+                           asp-action="Index"
+                           class="btn-teacher-secondary">
+                            <i class="bi bi-people"></i>
+                            Teacher Management
+                        </a>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+</div>

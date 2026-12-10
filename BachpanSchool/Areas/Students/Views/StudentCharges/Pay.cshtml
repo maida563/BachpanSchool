@@ -1,0 +1,295 @@
+@model BachpanSchool.Models.RecordPaymentViewModel
+
+@{
+    ViewData["Title"] = "Record Fee Payment";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Collect Fee Payment</h2>
+        <p class="text-muted mb-0">Record fee payment received. If a monthly fee is paid after its due date, the configured extra charge is added to that month's fee.</p>
+    </div>
+    <a asp-action="Index" asp-route-billingMonthInput="@Model.ReturnMonth" class="btn btn-outline-secondary">Back to Student Charges</a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <h5 class="mb-1">@Model.StudentName <small class="text-muted">(@Model.AdmissionNo)</small></h5>
+        <div class="text-muted">Class: <strong>@Model.ClassName</strong> · Section: <strong>@Model.SectionName</strong> · Academic Year: <strong>@Model.YearName</strong></div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Previous Unpaid Fees</div>
+                <div class="fs-4 fw-bold text-warning">@Model.TotalPreviousUnpaid.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Current / Recent Unpaid</div>
+                <div class="fs-4 fw-bold text-info">@Model.TotalCurrentUnpaid.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Total Payable (Including Late Extra Charge)</div>
+                <div class="fs-4 fw-bold text-danger" id="liveTotalDue">@Model.TotalBalanceDue.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3"><strong>Payment Details</strong></div>
+            <div class="card-body">
+                @if (!Model.Users.Any())
+                {
+                    <div class="alert alert-danger">
+                        No active users were found. An active user must be selected as the person who received the payment.
+                    </div>
+                }
+
+                <form asp-action="Pay" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <input type="hidden" asp-for="StudentId" />
+                    <input type="hidden" asp-for="FocusChargeId" />
+                    <input type="hidden" asp-for="ReturnMonth" />
+
+                    <div class="mb-3">
+                        <label asp-for="Payment.PaymentDate" class="form-label">Payment Date</label>
+                        <input asp-for="Payment.PaymentDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" id="paymentDateInput" />
+                        <span asp-validation-for="Payment.PaymentDate" class="text-danger"></span>
+                    </div>
+
+                    <!-- After-Due-Date Extra Charge Box -->
+                    <div class="rounded border bg-light p-3 mb-3" id="lateFeeBox">
+                        <div class="form-check form-switch mb-2">
+                            <input asp-for="ApplyLateFeeOnOverdueMonths" class="form-check-input" id="applyLateFeeCheck" />
+                            <label asp-for="ApplyLateFeeOnOverdueMonths" class="form-check-label fw-semibold">
+                                Add Extra Charge for After-Due-Date Monthly Fees
+                            </label>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-7">
+                                <label asp-for="LateFeePerOverdueMonth" class="form-label small mb-1">Extra Charge Per Overdue Month (Rs.)</label>
+                                <input asp-for="LateFeePerOverdueMonth" type="number" min="0" step="0.01" class="form-control form-control-sm" id="lateFeeAmountInput" />
+                            </div>
+                            <div class="col-5 text-end">
+                                <div class="small text-muted">Overdue Months</div>
+                                <strong class="text-danger" id="lateFeeCountText">@Model.OverdueMonthlyEligibleCount</strong>
+                            </div>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Grace days: @Model.LateFeeGraceDays. Optional — set 0 if no late extra charge applies.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Payment.Amount" class="form-label">Amount Received</label>
+                        <input asp-for="Payment.Amount" type="number" min="0.01" step="0.01" class="form-control" id="paymentAmountInput" />
+                        <span asp-validation-for="Payment.Amount" class="text-danger"></span>
+                        <small class="text-muted">Maximum payable: <span id="maxPayableText">@Model.TotalBalanceDue.ToString("N2")</span></small>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Payment.PaymentMethod" class="form-label">Payment Method</label>
+                        <select asp-for="Payment.PaymentMethod" asp-items="Model.PaymentMethods" class="form-select">
+                            <option value="">-- Select Method --</option>
+                        </select>
+                        <span asp-validation-for="Payment.PaymentMethod" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Payment.ReferenceNo" class="form-label">Reference Number (Optional)</label>
+                        <input asp-for="Payment.ReferenceNo" class="form-control" maxlength="100" />
+                        <span asp-validation-for="Payment.ReferenceNo" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Payment.ReceivedBy" class="form-label">Received By</label>
+                        <select asp-for="Payment.ReceivedBy" asp-items="Model.Users" class="form-select">
+                            <option value="">-- Select User --</option>
+                        </select>
+                        <span asp-validation-for="Payment.ReceivedBy" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Payment.Remarks" class="form-label">Remarks (Optional)</label>
+                        <textarea asp-for="Payment.Remarks" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Payment.Remarks" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100"
+                            disabled="@(!Model.UnpaidCharges.Any() || !Model.Users.Any())">
+                        Save Payment &amp; Allocate Fees
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Outstanding Charges</h5>
+            @if (Model.FocusChargeId.HasValue)
+            {
+                <span class="badge bg-primary">Selected charge prioritized</span>
+            }
+        </div>
+        <div class="alert alert-info small">
+            The payment is allocated to the selected charge first (if selected), then to the remaining oldest unpaid charges.
+            Monthly fees paid after due date automatically receive the extra charge on that month's fee before allocation.
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle" id="unpaidTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Type / Month</th>
+                        <th>Due Date</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Discount</th>
+                        <th class="text-end">Paid</th>
+                        <th class="text-end">After-Due Extra</th>
+                        <th class="text-end">Balance</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.UnpaidCharges.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">This student has no unpaid charges.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.UnpaidCharges)
+                        {
+                            var focused = Model.FocusChargeId == item.Charge.ChargeId;
+                            <tr class="@(focused ? "table-primary" : "") charge-row"
+                                data-type="@item.Charge.ChargeType"
+                                data-due="@(item.Charge.DueDate?.ToString("yyyy-MM-dd") ?? "")"
+                                data-already-late="@(item.IsLateFeeApplied ? "true" : "false")"
+                                data-balance="@item.BalanceDue.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-focused="@(focused ? "true" : "false")">
+                                <td>
+                                    <div class="fw-semibold">@item.Charge.ChargeType.Replace("_", " ")</div>
+                                    <small class="text-muted">@(item.Charge.ChargeMonth?.ToString("MMM yyyy") ?? "No month")</small>
+                                    @if (focused)
+                                    {
+                                        <span class="badge bg-primary ms-1">Selected</span>
+                                    }
+                                    @if (item.IsLateFeeApplied)
+                                    {
+                                        <span class="badge bg-secondary ms-1">Late Fee Added</span>
+                                    }
+                                </td>
+                                <td>@(item.Charge.DueDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                                <td class="text-end">@item.Charge.Amount.ToString("N2")</td>
+                                <td class="text-end">@item.DiscountAmount.ToString("N2")</td>
+                                <td class="text-end">@item.PaidAmount.ToString("N2")</td>
+                                <td class="text-end text-danger fw-semibold row-late-fee">0.00</td>
+                                <td class="text-end fw-bold row-total-balance">@item.BalanceDue.ToString("N2")</td>
+                                <td>
+                                    <span class="badge @(item.IsOverdue ? "bg-danger" : item.Status == "PARTIAL" ? "bg-info text-dark" : "bg-warning text-dark")">
+                                        @item.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="6" class="text-end">Total Outstanding</th>
+                        <th class="text-end" id="footerTotalBalance">@Model.TotalBalanceDue.ToString("N2")</th>
+                        <th></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            const graceDays = @Model.LateFeeGraceDays;
+            const hasFocus = @(Model.FocusChargeId.HasValue ? "true" : "false");
+
+            function addDays(isoDate, days) {
+                const parts = isoDate.split("-");
+                const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                dt.setDate(dt.getDate() + days);
+                return dt;
+            }
+
+            function parseIso(isoDate) {
+                const parts = isoDate.split("-");
+                return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            }
+
+            function recalcLateFees(updateAmountBox) {
+                const payDateStr = $("#paymentDateInput").val();
+                const applyLate = $("#applyLateFeeCheck").is(":checked");
+                const lateFeeAmt = parseFloat($("#lateFeeAmountInput").val()) || 0;
+
+                let totalBal = 0;
+                let focusedBal = 0;
+                let eligibleCount = 0;
+
+                $("#unpaidTable tbody tr.charge-row").each(function () {
+                    const $row = $(this);
+                    const type = $row.data("type");
+                    const dueStr = $row.data("due");
+                    const alreadyLate = $row.data("already-late") === true || $row.data("already-late") === "true";
+                    const baseBal = parseFloat($row.data("balance")) || 0;
+                    const isFocused = $row.data("focused") === true || $row.data("focused") === "true";
+
+                    let rowExtra = 0;
+                    if (type === "MONTHLY_FEE" && dueStr && payDateStr && !alreadyLate) {
+                        const payDt = parseIso(payDateStr);
+                        const cutoffDt = addDays(dueStr, graceDays);
+                        if (payDt > cutoffDt) {
+                            eligibleCount++;
+                            if (applyLate && lateFeeAmt > 0) {
+                                rowExtra = lateFeeAmt;
+                            }
+                        }
+                    }
+
+                    const rowTotal = baseBal + rowExtra;
+                    totalBal += rowTotal;
+                    if (isFocused) {
+                        focusedBal = rowTotal;
+                    }
+
+                    $row.find(".row-late-fee").text(rowExtra > 0 ? "+" + rowExtra.toFixed(2) : "0.00");
+                    $row.find(".row-total-balance").text(rowTotal.toFixed(2));
+                });
+
+                $("#lateFeeCountText").text(eligibleCount);
+                $("#liveTotalDue").text(totalBal.toFixed(2));
+                $("#maxPayableText").text(totalBal.toFixed(2));
+                $("#footerTotalBalance").text(totalBal.toFixed(2));
+
+                if (updateAmountBox) {
+                    const suggested = hasFocus && focusedBal > 0 ? focusedBal : totalBal;
+                    $("#paymentAmountInput").val(suggested.toFixed(2));
+                }
+            }
+
+            $("#paymentDateInput, #applyLateFeeCheck, #lateFeeAmountInput").on("change keyup", function () {
+                recalcLateFees(true);
+            });
+
+            recalcLateFees(false);
+        });
+    </script>
+}

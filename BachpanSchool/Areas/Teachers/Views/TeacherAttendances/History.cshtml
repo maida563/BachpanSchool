@@ -1,0 +1,1426 @@
+
+@model IEnumerable<BachpanSchool.Models.TeacherAttendance>
+
+@using System
+@using System.Linq
+@using System.Collections.Generic
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Teacher Attendance History";
+
+    var records = Model?.ToList()
+        ?? new List<BachpanSchool.Models.TeacherAttendance>();
+
+    int presentCount = records.Count(r =>
+        string.Equals(r.Status?.Trim(), "PRESENT",
+            StringComparison.OrdinalIgnoreCase));
+
+    int absentCount = records.Count(r =>
+        string.Equals(r.Status?.Trim(), "ABSENT",
+            StringComparison.OrdinalIgnoreCase));
+
+    int leaveCount = records.Count(r =>
+        string.Equals(r.Status?.Trim(), "LEAVE",
+            StringComparison.OrdinalIgnoreCase));
+
+    int totalRecords = records.Count;
+    int attendedDays = presentCount + absentCount;
+
+    double attendancePercentage = attendedDays > 0
+        ? (double)presentCount / attendedDays * 100
+        : 0;
+
+    string startDate = ViewBag.StartDate?.ToString()
+        ?? DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
+
+    string endDate = ViewBag.EndDate?.ToString()
+        ?? DateTime.Today.ToString("yyyy-MM-dd");
+
+    var teacherOptions = ViewBag.TeacherId as IEnumerable<SelectListItem>;
+
+    string selectedTeacherId =
+        Convert.ToString(ViewBag.SelectedTeacherId) ?? "";
+
+    string selectedTeacherName =
+        ViewBag.TeacherName?.ToString()
+        ?? teacherOptions?.FirstOrDefault(t => t.Selected)?.Text
+        ?? "Selected Teacher";
+
+    bool teacherSelected =
+        !string.IsNullOrWhiteSpace(selectedTeacherId);
+
+    string percentageWidth = attendancePercentage.ToString(
+        "0.##", CultureInfo.InvariantCulture);
+}
+
+<style>
+
+    /* =========================================
+       MAIN PAGE LAYOUT
+    ========================================= */
+
+    .teacher-page {
+        padding: 28px !important;
+        min-height: 100vh;
+        background: #F5F7FA;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+        min-height: auto;
+    }
+
+    .teacher-page .teacher-sidebar {
+        width: 100%;
+        min-height: 570px;
+        box-sizing: border-box;
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+        overflow: hidden;
+    }
+
+    .teacher-page .teacher-sidebar .school-brand {
+        padding: 5px 10px 24px;
+        margin-bottom: 18px;
+    }
+
+    .teacher-page .teacher-sidebar .sidebar-label {
+        margin: 12px 14px 14px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 88px;
+        box-sizing: border-box;
+        padding: 18px 16px;
+        margin: 0 0 12px;
+        color: #E0E8F2;
+        background: transparent;
+        border-radius: 13px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        min-width: 22px;
+        font-size: 21px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav:hover {
+        background: rgba(255,255,255,.10);
+        color: white;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: white;
+        border-radius: 13px;
+    }
+
+    .teacher-page .teacher-content {
+        min-width: 0;
+        padding: 0;
+    }
+
+    /* =========================================
+       PAGE HEADING
+    ========================================= */
+
+    .history-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 23px;
+    }
+
+    .history-heading h2 {
+        color: #1F3657;
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    .history-heading p {
+        color: #8994A3;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .history-heading-actions {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+    }
+
+    .history-heading-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 15px;
+        min-height: 42px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: .2s;
+        border: 1px solid transparent;
+        cursor: pointer;
+    }
+
+    .history-print-btn {
+        background: #E5252A;
+        color: white;
+    }
+
+    .history-print-btn:hover {
+        background: #C91D23;
+        color: white;
+    }
+
+    .history-back-btn {
+        background: #F0F2F5;
+        border-color: #E1E6ED;
+        color: #526176;
+    }
+
+    .history-back-btn:hover {
+        background: #E4E8EE;
+        color: #1F3657;
+    }
+
+    /* =========================================
+       ALERTS
+    ========================================= */
+
+    .history-alert {
+        border-radius: 9px;
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    /* =========================================
+       FILTER CARD
+    ========================================= */
+
+    .history-card {
+        background: white;
+        border-radius: 13px;
+        padding: 21px;
+        box-shadow: 0 2px 12px rgba(31,54,87,.05);
+        margin-bottom: 22px;
+    }
+
+    .history-card-title {
+        color: #263449;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .history-card-subtitle {
+        color: #8994A3;
+        font-size: 12px;
+        margin-bottom: 18px;
+    }
+
+    .history-filter {
+        background: #F7F8FA;
+        border: 1px solid #E9EDF2;
+        border-radius: 10px;
+        padding: 17px;
+    }
+
+    .history-filter-grid {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1fr auto;
+        gap: 13px;
+        align-items: end;
+    }
+
+    .history-filter label {
+        display: block;
+        color: #526176;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .history-filter .form-control,
+    .history-filter .form-select {
+        min-height: 42px;
+        border: 1px solid #DCE2EA;
+        border-radius: 7px;
+        font-size: 12px;
+        color: #263449;
+        background-color: white;
+    }
+
+    .history-filter .form-control:focus,
+    .history-filter .form-select:focus {
+        border-color: #527DB5;
+        box-shadow: 0 0 0 3px rgba(82,125,181,.12);
+    }
+
+    .history-search-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 42px;
+        padding: 10px 17px;
+        background: #1F3657;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .history-search-btn:hover {
+        background: #142842;
+        color: white;
+    }
+
+    /* =========================================
+       TEACHER REPORT HEADER
+    ========================================= */
+
+    .history-report-header {
+        background: #1F3657;
+        color: white;
+        border-radius: 13px;
+        padding: 23px;
+        margin-bottom: 20px;
+        box-shadow: 0 3px 12px rgba(31,54,87,.08);
+    }
+
+    .history-report-header .report-label {
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #C5D2E2;
+        font-weight: 700;
+        margin-bottom: 9px;
+    }
+
+    .history-report-header h3 {
+        font-size: 21px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .history-report-header p {
+        font-size: 12px;
+        color: #D5DFEB;
+        margin: 0;
+    }
+
+    .history-report-total {
+        text-align: right;
+    }
+
+    .history-report-total span {
+        display: block;
+        color: #C5D2E2;
+        font-size: 11px;
+        margin-bottom: 5px;
+    }
+
+    .history-report-total strong {
+        font-size: 30px;
+        font-weight: 700;
+    }
+
+    /* =========================================
+       SUMMARY CARDS
+    ========================================= */
+
+    .history-summary {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 22px;
+    }
+
+    .history-summary-card {
+        background: white;
+        border-radius: 12px;
+        padding: 17px;
+        box-shadow: 0 2px 10px rgba(31,54,87,.04);
+        border-left: 4px solid #315D9A;
+        min-width: 0;
+    }
+
+    .history-summary-card.present {
+        border-left-color: #21834C;
+    }
+
+    .history-summary-card.absent {
+        border-left-color: #D52B32;
+    }
+
+    .history-summary-card.leave {
+        border-left-color: #D47A22;
+    }
+
+    .history-summary-card.total {
+        border-left-color: #315D9A;
+    }
+
+    .history-summary-card.percentage {
+        border-left-color: #527DB5;
+    }
+
+    .history-summary-label {
+        color: #8792A1;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .history-summary-number {
+        font-size: 25px;
+        font-weight: 700;
+        color: #263449;
+        margin-top: 9px;
+        line-height: 1.2;
+    }
+
+    .history-summary-card.present .history-summary-number {
+        color: #21834C;
+    }
+
+    .history-summary-card.absent .history-summary-number {
+        color: #D52B32;
+    }
+
+    .history-summary-card.leave .history-summary-number {
+        color: #D47A22;
+    }
+
+    .history-summary-card.percentage .history-summary-number {
+        color: #315D9A;
+    }
+
+    .history-progress {
+        height: 7px;
+        background: #E9EDF2;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 10px;
+    }
+
+    .history-progress-bar {
+        height: 100%;
+        background: #21834C;
+        border-radius: 10px;
+        transition: width .3s;
+    }
+
+    .history-summary-note {
+        font-size: 9px;
+        color: #8994A3;
+        margin-top: 7px;
+        line-height: 1.4;
+    }
+
+    /* =========================================
+       ATTENDANCE TABLE
+    ========================================= */
+
+    .history-table-card {
+        background: white;
+        border-radius: 13px;
+        box-shadow: 0 2px 12px rgba(31,54,87,.05);
+        overflow: hidden;
+        margin-bottom: 18px;
+    }
+
+    .history-table-header {
+        padding: 20px 22px;
+        border-bottom: 1px solid #EDF0F4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .history-table-header h4 {
+        font-size: 16px;
+        font-weight: 700;
+        color: #263449;
+        margin-bottom: 5px;
+    }
+
+    .history-table-header p {
+        font-size: 11px;
+        color: #8994A3;
+        margin: 0;
+    }
+
+    .history-record-count {
+        background: #EAF1FA;
+        color: #315D9A;
+        padding: 8px 13px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .history-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .history-table {
+        width: 100%;
+        min-width: 750px;
+        border-collapse: collapse;
+    }
+
+    .history-table th {
+        background: #F7F8FA;
+        color: #7D8999;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        padding: 14px 12px;
+        text-align: left;
+        white-space: nowrap;
+        border-bottom: 1px solid #E9EDF2;
+    }
+
+    .history-table td {
+        padding: 14px 12px;
+        font-size: 12px;
+        color: #46546A;
+        border-bottom: 1px solid #F0F2F5;
+        vertical-align: middle;
+    }
+
+    .history-table tbody tr:hover {
+        background: #FAFBFD;
+    }
+
+    .history-date {
+        font-weight: 700;
+        color: #263449 !important;
+        white-space: nowrap;
+    }
+
+    .history-day {
+        color: #8792A1 !important;
+    }
+
+    /* =========================================
+       STATUS BADGES
+    ========================================= */
+
+    .history-status {
+        display: inline-block;
+        min-width: 78px;
+        padding: 6px 11px;
+        border-radius: 20px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .history-status.present {
+        background: #E5F6EC;
+        color: #21834C;
+    }
+
+    .history-status.absent {
+        background: #FDEBEC;
+        color: #D52B32;
+    }
+
+    .history-status.leave {
+        background: #FFF1E5;
+        color: #C47A26;
+    }
+
+    .history-status.other {
+        background: #E9EDF2;
+        color: #526176;
+    }
+
+    /* =========================================
+       TABLE ACTIONS
+    ========================================= */
+
+    .history-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .history-action-btn {
+        width: 31px;
+        height: 31px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        text-decoration: none;
+        font-size: 13px;
+    }
+
+    .history-details {
+        background: #EAF1FA;
+        color: #315D9A;
+    }
+
+    .history-edit {
+        background: #FFF3E5;
+        color: #C47A26;
+    }
+
+    .history-action-btn:hover {
+        filter: brightness(.94);
+        color: inherit;
+    }
+
+    /* =========================================
+       EMPTY STATE
+    ========================================= */
+
+    .history-empty {
+        text-align: center;
+        padding: 45px 15px;
+        color: #8994A3;
+    }
+
+    .history-empty i {
+        display: block;
+        font-size: 37px;
+        color: #B9C3D0;
+        margin-bottom: 13px;
+    }
+
+    .history-empty h5 {
+        color: #263449;
+        font-weight: 700;
+        font-size: 15px;
+        margin-bottom: 7px;
+    }
+
+    .history-empty p {
+        font-size: 12px;
+        margin: 0;
+    }
+
+    /* =========================================
+       REPORT FOOTER
+    ========================================= */
+
+    .history-report-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        color: #8994A3;
+        font-size: 10px;
+        padding: 5px 2px 15px;
+    }
+
+    /* =========================================
+       RESPONSIVE DESIGN
+    ========================================= */
+
+    @@media (max-width: 1200px) {
+        .history-summary {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .history-filter-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .teacher-page {
+            padding: 20px !important;
+        }
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .teacher-page .teacher-sidebar {
+            width: 100%;
+            min-height: auto;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            display: inline-flex;
+            width: calc(50% - 8px);
+            vertical-align: top;
+        }
+
+        .history-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .teacher-page {
+            padding: 15px 9px !important;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .history-heading {
+            align-items: flex-start;
+        }
+
+        .history-heading-actions {
+            width: 100%;
+        }
+
+        .history-heading-actions a,
+        .history-heading-actions button {
+            flex: 1;
+        }
+
+        .history-summary {
+            grid-template-columns: 1fr;
+        }
+
+        .history-filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .history-report-header {
+            padding: 18px;
+        }
+
+        .history-report-total {
+            text-align: left;
+        }
+
+        .history-card {
+            padding: 15px;
+        }
+    }
+
+    /* =========================================
+       PRINT REPORT
+    ========================================= */
+
+    @@media print {
+
+        @@page {
+            size: landscape;
+            margin: 12mm;
+        }
+
+        body {
+            background: white !important;
+        }
+
+        .teacher-page {
+            padding: 0 !important;
+            background: white !important;
+            min-height: auto !important;
+        }
+
+        .teacher-layout {
+            display: block !important;
+        }
+
+        .teacher-sidebar,
+        .no-print,
+        .history-actions,
+        .history-actions-column,
+        .history-filter,
+        .history-heading-actions {
+            display: none !important;
+        }
+
+        .teacher-content {
+            width: 100% !important;
+        }
+
+        .history-card,
+        .history-table-card,
+        .history-summary-card {
+            box-shadow: none !important;
+            break-inside: avoid;
+        }
+
+        .history-report-header {
+            background: #1F3657 !important;
+            color: white !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .history-status {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .history-table {
+            min-width: 100% !important;
+        }
+
+        .history-table th,
+        .history-table td {
+            border: 1px solid #DEE2E6 !important;
+        }
+
+        .history-table-wrapper {
+            overflow: visible !important;
+        }
+
+        .history-report-footer {
+            margin-top: 15px;
+        }
+    }
+
+</style>
+
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- =====================================
+             SIDEBAR
+        ====================================== -->
+
+
+
+        <!-- =====================================
+             MAIN CONTENT
+        ====================================== -->
+
+        <main class="teacher-content">
+
+            <!-- SUCCESS MESSAGE -->
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show history-alert no-print">
+
+                    <i class="bi bi-check-circle me-2"></i>
+                    @TempData["SuccessMessage"]
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+
+                </div>
+            }
+
+
+            <!-- ERROR MESSAGE -->
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show history-alert no-print">
+
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    @TempData["ErrorMessage"]
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+
+                </div>
+            }
+
+
+            <!-- VALIDATION MESSAGES -->
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger history-alert no-print">
+
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+
+                    <strong>Please check the following:</strong>
+
+                    <div asp-validation-summary="All"
+                         class="mt-2">
+                    </div>
+
+                </div>
+            }
+
+
+            <!-- PAGE HEADING -->
+
+            <div class="history-heading">
+
+                <div>
+
+                    <h2>
+                        <i class="bi bi-clock-history me-2"></i>
+                        Teacher Attendance History
+                    </h2>
+
+                    <p>
+                        View, review and print individual teacher attendance records.
+                    </p>
+
+                </div>
+
+                <div class="history-heading-actions">
+
+                    <button type="button"
+                            class="history-heading-btn history-print-btn no-print"
+                            onclick="window.print()">
+
+                        <i class="bi bi-printer"></i>
+                        Print Report
+
+                    </button>
+
+                    <a asp-controller="TeacherAttendances"
+                       asp-action="Index"
+                       class="history-heading-btn history-back-btn no-print">
+
+                        <i class="bi bi-arrow-left"></i>
+                        Daily Attendance
+
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================
+                 FILTER SECTION
+            ====================================== -->
+
+            <div class="history-card no-print">
+
+                <h4 class="history-card-title">
+
+                    <i class="bi bi-funnel me-2"></i>
+                    Attendance Report Filters
+
+                </h4>
+
+                <p class="history-card-subtitle">
+                    Select a teacher and reporting period to view attendance history.
+                </p>
+
+                <div class="history-filter">
+
+                    <form asp-controller="TeacherAttendances"
+                          asp-action="History"
+                          id="teacherHistoryFilterForm"
+                          method="get">
+
+                        <div class="history-filter-grid">
+
+                            <!-- TEACHER -->
+
+                            <div>
+
+                                <label for="teacherId">
+                                    <i class="bi bi-person me-1"></i>
+                                    Select Teacher
+                                </label>
+
+                                <select id="teacherId"
+                                        name="teacherId"
+                                        class="form-select teacher-history-auto"
+                                        asp-items="ViewBag.TeacherId"
+                                        required>
+
+                                    <option value="">
+                                        -- Select Teacher --
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <!-- START DATE -->
+
+                            <div>
+
+                                <label for="startDate">
+
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    Start Date
+
+                                </label>
+
+                                <input type="date"
+                                       id="startDate"
+                                       name="startDate"
+                                       class="form-control teacher-history-auto"
+                                       value="@startDate"
+                                       required />
+
+                            </div>
+
+
+                            <!-- END DATE -->
+
+                            <div>
+
+                                <label for="endDate">
+
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    End Date
+
+                                </label>
+
+                                <input type="date"
+                                       id="endDate"
+                                       name="endDate"
+                                       class="form-control teacher-history-auto"
+                                       value="@endDate"
+                                       required />
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                    <script>
+                        (function () {
+                            document.querySelectorAll('.teacher-history-auto').forEach(function (el) {
+                                el.addEventListener('change', function () {
+                                    var t = document.getElementById('teacherId').value;
+                                    var s = document.getElementById('startDate').value;
+                                    var e = document.getElementById('endDate').value;
+                                    if (t && s && e) {
+                                        document.getElementById('teacherHistoryFilterForm').submit();
+                                    }
+                                });
+                            });
+                        })();
+                    </script>
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================
+                 REPORT
+            ====================================== -->
+
+            @if (teacherSelected)
+            {
+
+                <!-- TEACHER REPORT HEADER -->
+
+                <div class="history-report-header">
+
+                    <div class="row align-items-center">
+
+                        <div class="col-md-8">
+
+                            <div class="report-label">
+                                Individual Attendance Report
+                            </div>
+
+                            <h3>
+                                <i class="bi bi-person-badge me-2"></i>
+                                @selectedTeacherName
+                            </h3>
+
+                            <p>
+                                <i class="bi bi-calendar-range me-1"></i>
+                                Reporting Period:
+                                @startDate to @endDate
+                            </p>
+
+                        </div>
+
+                        <div class="col-md-4 history-report-total">
+
+                            <span>Total Recorded Days</span>
+
+                            <strong>@totalRecords</strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================
+                     SUMMARY CARDS
+                ================================== -->
+
+                <div class="history-summary">
+
+                    <!-- PRESENT -->
+
+                    <div class="history-summary-card present">
+
+                        <div class="history-summary-label">
+
+                            <i class="bi bi-check-circle me-1"></i>
+                            Present
+
+                        </div>
+
+                        <div class="history-summary-number">
+                            @presentCount
+                        </div>
+
+                    </div>
+
+
+                    <!-- ABSENT -->
+
+                    <div class="history-summary-card absent">
+
+                        <div class="history-summary-label">
+
+                            <i class="bi bi-x-circle me-1"></i>
+                            Absent
+
+                        </div>
+
+                        <div class="history-summary-number">
+                            @absentCount
+                        </div>
+
+                    </div>
+
+
+                    <!-- LEAVE -->
+
+                    <div class="history-summary-card leave">
+
+                        <div class="history-summary-label">
+
+                            <i class="bi bi-calendar-minus me-1"></i>
+                            Leave
+
+                        </div>
+
+                        <div class="history-summary-number">
+                            @leaveCount
+                        </div>
+
+                    </div>
+
+
+                    <!-- TOTAL RECORDS -->
+
+                    <div class="history-summary-card total">
+
+                        <div class="history-summary-label">
+
+                            <i class="bi bi-calendar3 me-1"></i>
+                            Total Records
+
+                        </div>
+
+                        <div class="history-summary-number">
+                            @totalRecords
+                        </div>
+
+                    </div>
+
+
+                    <!-- ATTENDANCE PERCENTAGE -->
+
+                    <div class="history-summary-card percentage">
+
+                        <div class="history-summary-label">
+
+                            <i class="bi bi-graph-up-arrow me-1"></i>
+                            Attendance Rate
+
+                        </div>
+
+                        <div class="history-summary-number">
+                            @attendancePercentage.ToString("0.0")%
+                        </div>
+
+                        <div class="history-progress">
+
+                            <div class="history-progress-bar"
+                                 style="width: @percentageWidth%;">
+
+                            </div>
+
+                        </div>
+
+                        <div class="history-summary-note">
+
+                            Present ÷ (Present + Absent)
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================
+                     ATTENDANCE HISTORY TABLE
+                ================================== -->
+
+                <div class="history-table-card">
+
+                    <div class="history-table-header">
+
+                        <div>
+
+                            <h4>
+                                <i class="bi bi-list-ul me-2"></i>
+                                Attendance Details
+                            </h4>
+
+                            <p>
+                                Date-wise attendance records for the selected teacher.
+                            </p>
+
+                        </div>
+
+                        <span class="history-record-count">
+
+                            @totalRecords Records
+
+                        </span>
+
+                    </div>
+
+
+                    @if (records.Any())
+                    {
+
+                        <div class="history-table-wrapper">
+
+                            <table class="history-table">
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>#</th>
+
+                                        <th>Attendance Date</th>
+
+                                        <th>Day</th>
+
+                                        <th>Status</th>
+
+                                        <th>Remarks</th>
+
+                                        <th class="history-actions-column">
+                                            Actions
+                                        </th>
+
+                                    </tr>
+
+                                </thead>
+
+
+                                <tbody>
+
+                                    @{
+                                        int number = 1;
+                                    }
+
+                                    @foreach (var record in records.OrderByDescending(
+                                        r => r.AttendanceDate))
+                                    {
+
+                                        string normalizedStatus =
+                                            record.Status?.Trim().ToUpperInvariant() ?? "";
+
+                                        string statusClass = normalizedStatus switch
+                                        {
+                                            "PRESENT" => "present",
+                                            "ABSENT" => "absent",
+                                            "LEAVE" => "leave",
+                                            _ => "other"
+                                        };
+
+                                        <tr>
+
+                                            <td>
+                                                @number
+                                            </td>
+
+
+                                            <td class="history-date">
+
+                                                @record.AttendanceDate.ToString("dd MMM yyyy")
+
+                                            </td>
+
+
+                                            <td class="history-day">
+
+                                                @record.AttendanceDate.ToString("dddd")
+
+                                            </td>
+
+
+                                            <td>
+
+                                                <span class="history-status @statusClass">
+
+                                                    @normalizedStatus
+
+                                                </span>
+
+                                            </td>
+
+
+                                            <td>
+
+                                                @(string.IsNullOrWhiteSpace(record.Remarks)
+                                                    ? "—"
+                                                    : record.Remarks)
+
+                                            </td>
+
+
+                                            <td class="history-actions history-actions-column">
+
+                                                <a asp-controller="TeacherAttendances"
+                                                   asp-action="Details"
+                                                   asp-route-id="@record.AttendanceId"
+                                                   class="history-action-btn history-details"
+                                                   title="View Details">
+
+                                                    <i class="bi bi-eye"></i>
+
+                                                </a>
+
+
+                                                <a asp-controller="TeacherAttendances"
+                                                   asp-action="Edit"
+                                                   asp-route-id="@record.AttendanceId"
+                                                   class="history-action-btn history-edit"
+                                                   title="Edit Attendance">
+
+                                                    <i class="bi bi-pencil"></i>
+
+                                                </a>
+
+                                            </td>
+
+                                        </tr>
+
+                                        number++;
+
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    }
+                    else
+                    {
+
+                        <div class="history-empty">
+
+                            <i class="bi bi-calendar-x"></i>
+
+                            <h5>No Attendance Records Found</h5>
+
+                            <p>
+                                No attendance records were found for
+                                @selectedTeacherName within the selected date range.
+                            </p>
+
+                        </div>
+
+                    }
+
+                </div>
+
+
+                <!-- REPORT FOOTER -->
+
+                <div class="history-report-footer">
+
+                    <span>
+                        <i class="bi bi-mortarboard me-1"></i>
+                        Bachpan School — Teacher Attendance Report
+                    </span>
+
+                    <span>
+                        Generated: @DateTime.Now.ToString("dd MMM yyyy, hh:mm tt")
+                    </span>
+
+                </div>
+
+            }
+            else
+            {
+
+                <!-- SELECT TEACHER EMPTY STATE -->
+
+                <div class="history-table-card">
+
+                    <div class="history-empty">
+
+                        <i class="bi bi-person-lines-fill"></i>
+
+                        <h5>Select a Teacher</h5>
+
+                        <p>
+                            Select a teacher and reporting period above,
+                            then click Search to view the attendance report.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            }
+
+        </main>
+
+    </div>
+
+</div>

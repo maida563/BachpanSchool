@@ -1,0 +1,297 @@
+@model BachpanSchool.Areas.Examination.Models.Assessment
+@using BachpanSchool.Areas.Examination.Models
+@using BachpanSchool.Areas.Examination.ViewModels
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Edit Marks";
+    bool isTermEdit = ViewBag.IsTermEdit ?? false;
+    bool isMultiClassEdit = ViewBag.IsMultiClassEdit ?? false;
+    int? selectedClassId = ViewBag.SelectedClassId as int?;
+    int? selectedSectionId = ViewBag.SelectedSectionId as int?;
+    var termSheet = ViewBag.TermSheet as TermResultOverviewViewModel;
+    var multiClassSheet = ViewBag.MultiClassSheet as TermResultOverviewViewModel;
+    var targetSheet = isTermEdit ? termSheet : (isMultiClassEdit ? multiClassSheet : null);
+    int activeAcademicYearId = targetSheet?.AcademicYearId ?? Model?.AcademicYearId ?? 0;
+
+    var displayGroups = targetSheet?.ClassGroups ?? new List<ClassTermResultGroup>();
+    if (selectedClassId.HasValue)
+    {
+        displayGroups = displayGroups.Where(g => g.ClassId == selectedClassId.Value).ToList();
+    }
+    var activeGroup = displayGroups.FirstOrDefault();
+
+    var rawSubjectTotals = ViewBag.SubjectTotals as List<SubjectTotalItem> ?? new List<SubjectTotalItem>();
+    var subjectTotals = (activeGroup != null)
+        ? rawSubjectTotals.Where(st => activeGroup.Subjects.Contains(st.SubjectName, StringComparer.OrdinalIgnoreCase)).ToList()
+        : rawSubjectTotals;
+    var totalsAssessmentId = targetSheet?.AssessmentId ?? Model?.AssessmentId ?? 0;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bachpan School</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f7fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height: 100vh; display: flex; flex-direction: column; margin: 0; }
+            .top-navbar {
+                background-color: #001f3f;
+                padding: 12px 32px;
+                color: #ffffff;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                box-shadow: 0 2px 10px rgba(0, 31, 63, 0.25);
+            }
+
+            .nav-btn-back {
+                background-color: #001f3f;
+                color: #ffffff;
+                border: 1px solid #1a4d80;
+                border-radius: 8px;
+                padding: 6px 16px;
+                text-decoration: none;
+                font-size: 14px;
+            }
+                .nav-btn-back:hover {
+                    background-color: #DC143C;
+                    color: #ffffff;
+                }
+        .section-card { background: #ffffff; border-radius: 14px; padding: 28px; border: 1px solid #cbd5e1; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.03); }
+        .mark-input { width: 75px; text-align: center; font-weight: 600; }
+        footer { margin-top: auto; background: #ffffff; }
+    </style>
+</head>
+<body>
+
+    <header class="top-navbar">
+        <div class="d-flex align-items-center gap-3">
+            @if (isTermEdit && targetSheet != null)
+            {
+                <a asp-action="Index"
+                   asp-route-viewTerm="@targetSheet.AssessmentType"
+                   asp-route-academicYearId="@activeAcademicYearId"
+                   asp-route-classId="@selectedClassId"
+                   asp-route-sectionId="@selectedSectionId"
+                   class="nav-btn-back">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Result
+                </a>
+            }
+            else if (targetSheet != null)
+            {
+                <a asp-action="Index"
+                   asp-route-viewAssessmentId="@targetSheet.AssessmentId"
+                   asp-route-classId="@selectedClassId"
+                   asp-route-sectionId="@selectedSectionId"
+                   class="nav-btn-back">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Result
+                </a>
+            }
+            else
+            {
+                <a asp-action="Index" class="nav-btn-back"><i class="bi bi-arrow-left me-1"></i> Back to Examinations</a>
+            }
+            <div class="vr bg-secondary opacity-50 mx-1" style="height: 24px;"></div>
+            <div>
+                <h5 class="fw-bold mb-0">
+                    Edit Marks — @(targetSheet?.TermName ?? Model?.AssessmentName)
+                    @if (selectedClassId.HasValue && activeGroup != null)
+                    {
+                        <span> (@activeGroup.ClassName)</span>
+                    }
+                </h5>
+                <small class="text-white-50" style="font-size: 11px;">Update student marks across subjects and save</small>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid px-4 py-4">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">@TempData["ErrorMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+
+        @* Per-Class Subject Total Marks Editor *@
+        @if (subjectTotals.Any() && totalsAssessmentId > 0)
+        {
+            <div class="section-card mb-4" style="background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.05);">
+                <form asp-action="UpdateTotalMarks" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="assessmentId" value="@totalsAssessmentId" />
+                    @if (selectedClassId.HasValue)
+                    {
+                        <input type="hidden" name="classId" value="@selectedClassId.Value" />
+                    }
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <div>
+                            <h6 class="fw-bold mb-0">
+                                <i class="bi bi-sliders me-1"></i> Subject Total Marks
+                                @if (activeGroup != null)
+                                {
+                                    <span class="text-danger">— @activeGroup.ClassName Only</span>
+                                }
+                            </h6>
+                            <small class="text-muted">Change the total marks of any subject for this class, then save. Grades are recalculated automatically.</small>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger btn-sm px-3"><i class="bi bi-save me-1"></i> Save Total Marks</button>
+                    </div>
+                    <div class="row g-2">
+                        @foreach (var st in subjectTotals)
+                        {
+                            <div class="col-xl-2 col-lg-3 col-md-4 col-6">
+                                <label class="form-label small fw-semibold mb-1" for="tm_@st.AssessmentSubjectId">@st.SubjectName</label>
+                                <input type="number" step="0.5" min="@(st.HighestObtained > 0 ? st.HighestObtained : 1)" class="form-control form-control-sm"
+                                       id="tm_@st.AssessmentSubjectId" name="totalMarks[@st.AssessmentSubjectId]" value="@st.TotalMarks.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" required />
+                                @if (st.HighestObtained > 0)
+                                {
+                                    <div class="text-muted" style="font-size:11px">Highest entered: @st.HighestObtained.ToString("0.##")</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </form>
+            </div>
+        }
+
+        @if (!displayGroups.Any())
+        {
+            <div class="section-card text-center py-5">
+                <i class="bi bi-people fs-1 text-muted d-block mb-3"></i>
+                <h5 class="fw-bold text-secondary">No Active Enrolled Students or Subjects Found</h5>
+                <p class="text-muted small">Ensure students are enrolled in this class for the selected academic year and subjects are assigned.</p>
+                <a asp-action="Index" asp-route-academicYearId="@activeAcademicYearId" class="btn btn-danger btn-sm px-4">Go Back</a>
+            </div>
+        }
+        else
+        {
+            <form asp-action="@(isTermEdit ? "SaveTermGrid" : "SaveMultiClassMarks")" method="post">
+                @Html.AntiForgeryToken()
+                @if (isTermEdit)
+                {
+                    <input type="hidden" name="termType" value="@targetSheet!.AssessmentType" />
+                    <input type="hidden" name="academicYearId" value="@activeAcademicYearId" />
+                }
+                else
+                {
+                    <input type="hidden" name="assessmentId" value="@targetSheet!.AssessmentId" />
+                }
+                @if (selectedClassId.HasValue)
+                {
+                    <input type="hidden" name="classId" value="@selectedClassId.Value" />
+                }
+                @if (selectedSectionId.HasValue)
+                {
+                    <input type="hidden" name="sectionId" value="@selectedSectionId.Value" />
+                }
+
+                @foreach (var group in displayGroups)
+                {
+                    <div class="section-card p-0 overflow-hidden mb-4 shadow-sm">
+                        <div class="text-white px-4 py-3 d-flex justify-content-between align-items-center" style="background-color: #c62828;">
+                            <h5 class="fw-bold mb-0"><i class="bi bi-mortarboard me-2"></i> @group.ClassName</h5>
+                            <span class="badge bg-white text-danger fw-bold px-3 py-2">@group.Students.Count Student(s)</span>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-center" style="width: 50px;">#</th>
+                                        <th style="width: 140px;">Admission No</th>
+                                        <th style="width: 220px;">Student Name</th>
+                                        @foreach (var sub in group.Subjects)
+                                        {
+                                            <th class="text-center">@sub<br /><small class="text-muted fw-normal">(Obtained / Total)</small></th>
+                                        }
+                                        <th class="text-center" style="width: 130px;">Total Obtained</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < group.Students.Count; i++)
+                                    {
+                                        var st = group.Students[i];
+                                        <tr>
+                                            <td class="text-center">@(i + 1)</td>
+                                            <td class="fw-semibold">@st.AdmissionNo</td>
+                                            <td class="fw-bold">@st.StudentName</td>
+                                            @foreach (var sub in group.Subjects)
+                                            {
+                                                <td class="text-center">
+                                                    @if (st.SubjectMarks.TryGetValue(sub, out var m))
+                                                    {
+                                                        <div class="d-flex align-items-center justify-content-center gap-1">
+                                                            <input type="number" step="0.5" min="0" max="@m.Total"
+                                                                   name="marks[@st.StudentId][@sub]"
+                                                                   value="@m.Obtained.ToString("0.##")"
+                                                                   onfocus="this.select()"
+                                                                   oninput="if(this.value.length > 1 && this.value.startsWith('0') && this.value[1] !== '.') { this.value = this.value.replace(/^0+/, ''); }"
+                                                                   onblur="if(this.value === '') { this.value = '0'; }"
+                                                                   class="form-control form-control-sm mark-input" required />
+                                                            <span class="text-muted small">/ @m.Total.ToString("0.##")</span>
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <div class="d-flex align-items-center justify-content-center gap-1">
+                                                            <input type="number" step="0.5" min="0" max="100"
+                                                                   name="marks[@st.StudentId][@sub]"
+                                                                   value="0"
+                                                                   onfocus="this.select()"
+                                                                   oninput="if(this.value.length > 1 && this.value.startsWith('0') && this.value[1] !== '.') { this.value = this.value.replace(/^0+/, ''); }"
+                                                                   onblur="if(this.value === '') { this.value = '0'; }"
+                                                                   class="form-control form-control-sm mark-input" required />
+                                                            <span class="text-muted small">/ 100</span>
+                                                        </div>
+                                                    }
+                                                </td>
+                                            }
+                                            <td class="text-center fw-bold text-danger bg-light fs-6">@st.TotalObtainedMarks.ToString("0.##")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-end gap-2 mb-4">
+                    @if (isTermEdit)
+                    {
+                        <a asp-action="Index"
+                           asp-route-viewTerm="@targetSheet!.AssessmentType"
+                           asp-route-academicYearId="@activeAcademicYearId"
+                           asp-route-classId="@selectedClassId"
+                           asp-route-sectionId="@selectedSectionId"
+                           class="btn btn-outline-secondary px-4">Cancel</a>
+                    }
+                    else
+                    {
+                        <a asp-action="Index"
+                           asp-route-viewAssessmentId="@targetSheet!.AssessmentId"
+                           asp-route-classId="@selectedClassId"
+                           asp-route-sectionId="@selectedSectionId"
+                           class="btn btn-outline-secondary px-4">Cancel</a>
+                    }
+                    <button type="submit" class="btn btn-danger px-5 fw-bold shadow">
+                        <i class="bi bi-check2-circle me-1"></i> Save Marks & View Result
+                    </button>
+                </div>
+            </form>
+        }
+    </div>
+
+    <partial name="_NavyFooter" />
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

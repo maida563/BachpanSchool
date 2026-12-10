@@ -1,0 +1,124 @@
+@model BachpanSchool.Areas.Examination.ViewModels.ExamListViewModel
+@using BachpanSchool.Areas.Examination.Models
+@{
+    Layout = "_ModuleLayout";
+    var title = Model.IsExams ? "Exams" : "Assessments";
+    ViewData["Title"] = title;
+    ViewData["ModuleTitle"] = "Examination & Evaluation";
+    ViewData["ModuleSubtitle"] = "Examination Module";
+    ViewData["ModuleIcon"] = "bi-journal-text";
+    ViewData["ExamNav"] = title;
+    string TypeLabel(AssessmentTypeEnum t) => t switch
+    {
+        AssessmentTypeEnum.MONTHLY_TEST => "Monthly Test",
+        AssessmentTypeEnum.FIRST_TERM => "1st Term",
+        AssessmentTypeEnum.SECOND_TERM => "2nd Term",
+        AssessmentTypeEnum.THIRD_TERM => "3rd Term",
+        _ => t.ToString()
+    };
+    var action = Model.IsExams ? "Exams" : "Assessments";
+}
+
+@section Sidebar {
+    <partial name="_ExamSidebar" />
+}
+
+<div class="manager-section mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <div>
+<div class="mb-3">
+    <a asp-action="Dashboard" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold shadow-sm d-inline-flex align-items-center gap-2" style="border-color: #001f3f; color: #DC143C;">
+        <i class="bi bi-arrow-left-circle-fill"></i>
+        <span>Back to Dashboard</span>
+    </a>
+</div>
+<h4 class="fw-bold text-dark mb-1 mt-1">@title</h4>
+            <p class="text-muted small mb-0">
+                @(Model.IsExams
+                    ? "Term exams for the selected academic year. Choosing a class / section shows the results of that class / section only."
+                    : "Monthly tests for the selected year, month, class and section.")
+            </p>
+        </div>
+        @if (!Model.IsExams)
+        {
+            <a asp-action="Create" class="btn btn-danger btn-sm"><i class="bi bi-plus-lg me-1"></i>Create Assessment</a>
+        }
+    </div>
+
+    <form method="get" asp-action="@action" id="examListFilterForm" class="row g-2 align-items-end mb-4">
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Academic Year</label>
+            <select name="academicYearId" asp-items="Model.Years" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All years</option></select>
+        </div>
+        @if (!Model.IsExams)
+        {
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Month</label>
+                <input type="month" name="month" value="@Model.Month" class="form-control form-control-sm" onchange="this.form.submit()" />
+            </div>
+        }
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Class</label>
+            <select name="classId" id="examListClass" asp-items="Model.Classes" class="form-select form-select-sm"
+                    onchange="document.getElementById('examListSection').value='';this.form.submit()"><option value="">All classes</option></select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Section</label>
+            <select name="sectionId" id="examListSection" asp-items="Model.Sections" class="form-select form-select-sm" onchange="this.form.submit()" disabled="@(Model.ClassId == null)">
+                <option value="">All sections</option>
+            </select>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>@(Model.IsExams ? "Exam" : "Assessment")</th>
+                    <th>Type</th>
+                    <th>Year</th>
+                    <th>Class</th>
+                    <th>Section</th>
+                    <th class="text-center">Students</th>
+                    <th class="text-center">Average</th>
+                    <th class="text-center">Passed</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="12" class="text-center text-muted py-4">No @title.ToLower() match these filters.</td></tr>
+                }
+                @foreach (var r in Model.Rows)
+                {
+                    <tr class="@(r.Exists ? "" : "text-muted")">
+                        <td class="text-nowrap small">@(r.Exists ? r.AssessmentDate.ToString("dd MMM yyyy") : "-")</td>
+                        <td class="fw-semibold">@r.AssessmentName</td>
+                        <td><span class="badge @(r.AssessmentType == AssessmentTypeEnum.MONTHLY_TEST ? "bg-secondary" : "bg-primary")">@TypeLabel(r.AssessmentType)</span></td>
+                        <td>@(r.Exists ? r.YearName : "-")</td>
+                        <td>@r.ClassName</td>
+                        <td>@r.SectionName</td>
+                        <td class="text-center">@(r.Exists ? r.StudentsMarked.ToString() : "-")</td>
+                        <td class="text-center">@(r.AveragePercent.HasValue ? r.AveragePercent + "%" : "-")</td>
+                        <td class="text-center">@(r.StudentsMarked > 0 ? $"{r.PassedCount} / {r.StudentsMarked}" : "-")</td>
+                        <td class="text-nowrap">
+                            @if (Model.IsExams)
+                            {
+                                <a asp-action="Index" asp-route-viewTerm="@r.AssessmentType" asp-route-classId="@Model.ClassId" asp-route-sectionId="@Model.SectionId" class="btn btn-sm btn-outline-primary">Results</a>
+                                <a asp-action="Edit" asp-route-termType="@r.AssessmentType" asp-route-classId="@Model.ClassId" asp-route-sectionId="@Model.SectionId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            }
+                            else
+                            {
+                                <a asp-action="Index" asp-route-viewAssessmentId="@r.AssessmentId" asp-route-sectionId="@Model.SectionId" class="btn btn-sm btn-outline-primary">Results</a>
+                                <a asp-action="Edit" asp-route-id="@r.AssessmentId" asp-route-sectionId="@Model.SectionId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="small text-muted mt-2"> Students with 40% or more overall will pass. </div>
+</div>

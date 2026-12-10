@@ -1,0 +1,51 @@
+@model BachpanSchool.Models.AcademicYear
+
+@{
+    ViewData["Title"] = "Delete Academic Year";
+    bool hasDependencies = ViewBag.HasDependencies ?? false;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1 text-danger">Delete Academic Year</h2>
+        <p class="text-muted mb-0">Confirm removal of this academic session.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Academic Years</a>
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="card border-0 shadow-sm col-md-7">
+    <div class="card-body">
+        @if (hasDependencies)
+        {
+            <div class="alert alert-warning">
+                This academic year cannot be deleted because it is referenced by enrollments, fee structures, student charges, or financial records.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Are you sure you want to delete academic year <strong>@Model.YearName</strong>?
+            </div>
+        }
+
+        <dl class="row mb-4">
+            <dt class="col-sm-4">Year Name</dt>
+            <dd class="col-sm-8">@Model.YearName</dd>
+            <dt class="col-sm-4">Start Date</dt>
+            <dd class="col-sm-8">@Model.StartDate.ToString("dd MMM yyyy")</dd>
+            <dt class="col-sm-4">End Date</dt>
+            <dd class="col-sm-8">@Model.EndDate.ToString("dd MMM yyyy")</dd>
+        </dl>
+
+        <form asp-action="Delete" asp-route-id="@Model.AcademicYearId" method="post" class="d-flex gap-2">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger" disabled="@hasDependencies">Confirm Delete</button>
+            <a asp-action="Index" class="btn btn-light border">Cancel</a>
+        </form>
+    </div>
+</div>

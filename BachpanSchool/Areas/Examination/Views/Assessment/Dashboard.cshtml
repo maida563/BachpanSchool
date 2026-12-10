@@ -1,0 +1,61 @@
+@{
+    Layout = "_ModuleLayout";
+    ViewData["Title"] = "Examination Dashboard";
+    ViewData["ModuleTitle"] = "Examination & Evaluation";
+    ViewData["ModuleSubtitle"] = "Examination Module";
+    ViewData["ModuleIcon"] = "bi-journal-text";
+    ViewData["ExamNav"] = "Dashboard";
+}
+
+@section Sidebar {
+    <partial name="_ExamSidebar" />
+}
+
+<div class="manager-section mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom gap-2">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">Dashboard</h4>
+            <p class="text-muted small mb-0">Open exams or assessments and filter them by year, class and section.</p>
+        </div>
+
+        <a asp-area="Examination"
+           asp-controller="Assessment"
+           asp-action="Evaluation"
+           class="btn btn-danger fw-bold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="bi bi-stars"></i>
+            <span>Evaluation</span>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <a asp-action="Exams" class="text-decoration-none">
+                <div class="card h-100 border-0 shadow-sm exam-dash-card">
+                    <div class="card-body p-4 d-flex align-items-center gap-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:56px;height:56px;background:#fde8e8;color:#dc3545;font-size:26px;"><i class="bi bi-journal-text"></i></div>
+                        <div class="flex-grow-1">
+                            <h5 class="fw-bold text-dark mb-1">1. Exams</h5>
+                            <div class="text-muted small">1st, 2nd and 3rd term exams. Filter by academic year, class and section.</div>
+                        </div>
+                        <span class="badge bg-danger fs-6">@ViewBag.ExamCount</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a asp-action="Assessments" class="text-decoration-none">
+                <div class="card h-100 border-0 shadow-sm exam-dash-card">
+                    <div class="card-body p-4 d-flex align-items-center gap-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:56px;height:56px;background:#e8eefd;color:#0d3b8e;font-size:26px;"><i class="bi bi-clipboard-data"></i></div>
+                        <div class="flex-grow-1">
+                            <h5 class="fw-bold text-dark mb-1">2. Assessment</h5>
+                            <div class="text-muted small">Monthly tests. Filter by year, month, class and section.</div>
+                        </div>
+                        <span class="badge bg-danger fs-6">@ViewBag.AssessmentCount</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+<style>.exam-dash-card{transition:transform .15s, box-shadow .15s}.exam-dash-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)!important}</style>

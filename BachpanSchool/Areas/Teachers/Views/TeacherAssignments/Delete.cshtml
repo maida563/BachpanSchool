@@ -1,0 +1,147 @@
+
+@model BachpanSchool.Models.TeacherAssignment
+
+@{
+    ViewData["Title"] = "Delete Teacher Assignment";
+}
+
+<div class="teacher-page">
+    <div class="teacher-layout">
+
+        <!-- Sidebar -->
+
+        <!-- Main Content -->
+        <main class="teacher-content">
+
+            <!-- Page Header -->
+            <div class="teacher-header">
+                <div>
+                    <h2>Delete Teacher Assignment</h2>
+                    <p>Review the assignment details before deleting.</p>
+                </div>
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i>
+                    Back to Assignments
+                </a>
+            </div>
+
+            <!-- Warning -->
+            <div class="alert alert-danger d-flex align-items-center gap-2">
+                <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+
+                <div>
+                    <strong>Are you sure?</strong>
+                    This teacher assignment will be permanently deleted.
+                </div>
+            </div>
+
+            <!-- Assignment Details Card -->
+            <div class="teacher-card">
+
+                <div class="teacher-card-header">
+                    <h5>
+                        <i class="bi bi-journal-text"></i>
+                        Assignment Details
+                    </h5>
+                </div>
+
+                <div class="teacher-card-body">
+
+                    <div class="row g-4">
+
+                        <!-- Teacher -->
+                        <div class="col-md-6">
+                            <label>Teacher</label>
+
+                            <div class="detail-value">
+                                @(Model.Teacher?.TeacherName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <!-- Subject -->
+                        <div class="col-md-6">
+                            <label>Subject</label>
+
+                            <div class="detail-value">
+                                @(Model.Subject?.SubjectName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <!-- Class -->
+                        <div class="col-md-6">
+                            <label>Class</label>
+
+                            <div class="detail-value">
+                                @(Model.Class?.ClassName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <!-- Section -->
+                        <div class="col-md-6">
+                            <label>Section</label>
+
+                            <div class="detail-value">
+                                @(Model.Section?.SectionName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <!-- Academic Year -->
+                        <div class="col-md-6">
+                            <label>Academic Year</label>
+
+                            <div class="detail-value">
+                                @(Model.AcademicYear?.YearName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <!-- Start Date -->
+                        <div class="col-md-6">
+                            <label>Start Date</label>
+
+                            <div class="detail-value">
+                                @Model.StartDate.ToString("dd MMM yyyy")
+                            </div>
+                        </div>
+
+                        <!-- End Date -->
+                        <div class="col-md-6">
+                            <label>End Date</label>
+
+                            <div class="detail-value">
+                                @(Model.EndDate.HasValue
+                                    ? Model.EndDate.Value.ToString("dd MMM yyyy")
+                                    : "Currently Active")
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Delete / Cancel Buttons -->
+            <div class="delete-actions">
+
+                <form asp-action="Delete" method="post">
+
+                    <input type="hidden" asp-for="AssignmentId" />
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash-fill"></i>
+                        Confirm Delete
+                    </button>
+
+                </form>
+
+                <a asp-action="Index" class="btn btn-light border">
+                    <i class="bi bi-x-circle"></i>
+                    Cancel
+                </a>
+
+            </div>
+
+        </main>
+
+    </div>
+</div>

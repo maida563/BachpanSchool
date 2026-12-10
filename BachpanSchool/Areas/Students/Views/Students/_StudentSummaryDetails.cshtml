@@ -1,0 +1,114 @@
+@model BachpanSchool.Models.CreateStudentViewModel
+
+@{
+    var hasGuardian = Model.guardian.GuardianId > 0;
+    var hasEnrollment = Model.studentEnrollment.EnrollmentId > 0;
+    var hasFee = Model.feeStructure.FeeStructureId > 0;
+}
+
+<h5 class="mt-3">Student Information</h5>
+<hr />
+<dl class="row">
+    <dt class="col-sm-3">Admission No</dt>
+    <dd class="col-sm-9">@Model.student.AdmissionNo</dd>
+
+    <dt class="col-sm-3">Roll No</dt>
+    <dd class="col-sm-9">@Model.student.RollNo</dd>
+
+    <dt class="col-sm-3">Student Name</dt>
+    <dd class="col-sm-9">@Model.student.StudentName</dd>
+
+    <dt class="col-sm-3">Father Name</dt>
+    <dd class="col-sm-9">@Model.student.FatherName</dd>
+
+    <dt class="col-sm-3">Date of Birth</dt>
+    <dd class="col-sm-9">@Model.student.DateOfBirth.ToString("yyyy-MM-dd")</dd>
+
+    <dt class="col-sm-3">CNIC / B-Form</dt>
+    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.student.CnicBform) ? "-" : Model.student.CnicBform)</dd>
+
+    <dt class="col-sm-3">Gender</dt>
+    <dd class="col-sm-9">@Model.student.Gender</dd>
+
+    <dt class="col-sm-3">Phone</dt>
+    <dd class="col-sm-9">@Model.student.Phone</dd>
+
+    <dt class="col-sm-3">WhatsApp Number</dt>
+    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.student.WhatsappNumber) ? "-" : Model.student.WhatsappNumber)</dd>
+
+    <dt class="col-sm-3">Address</dt>
+    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.student.Address) ? "-" : Model.student.Address)</dd>
+
+    <dt class="col-sm-3">Current Status</dt>
+    <dd class="col-sm-9">@Model.student.CurrentStatus</dd>
+
+    <dt class="col-sm-3">Created At</dt>
+    <dd class="col-sm-9">@Model.student.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+</dl>
+
+<h5 class="mt-4">Guardian Information</h5>
+<hr />
+@if (hasGuardian)
+{
+    <dl class="row">
+        <dt class="col-sm-3">Guardian Name</dt>
+        <dd class="col-sm-9">@Model.guardian.GuardianName</dd>
+
+        <dt class="col-sm-3">Relationship</dt>
+        <dd class="col-sm-9">@Model.studentGuardian.Relationship</dd>
+
+        <dt class="col-sm-3">Guardian CNIC</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.guardian.Cnic) ? "-" : Model.guardian.Cnic)</dd>
+
+        <dt class="col-sm-3">Guardian Phone</dt>
+        <dd class="col-sm-9">@Model.guardian.Phone</dd>
+
+        <dt class="col-sm-3">Guardian WhatsApp</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.guardian.WhatsappNumber) ? "-" : Model.guardian.WhatsappNumber)</dd>
+
+        <dt class="col-sm-3">Can Receive WhatsApp</dt>
+        <dd class="col-sm-9">@(Model.studentGuardian.CanReceiveWhatsapp ? "Yes" : "No")</dd>
+
+        <dt class="col-sm-3">Guardian Address</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.guardian.Address) ? "-" : Model.guardian.Address)</dd>
+    </dl>
+}
+else
+{
+    <p class="text-muted">No guardian information recorded.</p>
+}
+
+<h5 class="mt-4">Enrollment &amp; Fee Details</h5>
+<hr />
+@if (hasEnrollment)
+{
+    <dl class="row">
+        <dt class="col-sm-3">Academic Year</dt>
+        <dd class="col-sm-9">@Model.academicYear.YearName @(Model.academicYear.IsCurrent ? "(Current)" : "")</dd>
+
+        <dt class="col-sm-3">Class</dt>
+        <dd class="col-sm-9">@Model.Class.ClassName</dd>
+
+        <dt class="col-sm-3">Section</dt>
+        <dd class="col-sm-9">@(Model.section != null && !string.IsNullOrWhiteSpace(Model.section.SectionName) ? Model.section.SectionName : "-")</dd>
+
+        <dt class="col-sm-3">Enrollment Date</dt>
+        <dd class="col-sm-9">@Model.studentEnrollment.EnrollmentDate.ToString("yyyy-MM-dd")</dd>
+
+        <dt class="col-sm-3">Leaving Date</dt>
+        <dd class="col-sm-9">@(Model.studentEnrollment.LeavingDate.HasValue ? Model.studentEnrollment.LeavingDate.Value.ToString("yyyy-MM-dd") : "-")</dd>
+
+        <dt class="col-sm-3">Enrollment Status</dt>
+        <dd class="col-sm-9">@Model.studentEnrollment.Status</dd>
+
+        <dt class="col-sm-3">Monthly Fee</dt>
+        <dd class="col-sm-9">@(hasFee ? Model.feeStructure.MonthlyFee.ToString("N2") : "-")</dd>
+
+        <dt class="col-sm-3">Annual Fund</dt>
+        <dd class="col-sm-9">@(hasFee ? Model.feeStructure.AnnualFund.ToString("N2") : "-")</dd>
+    </dl>
+}
+else
+{
+    <p class="text-muted">No enrollment details recorded.</p>
+}

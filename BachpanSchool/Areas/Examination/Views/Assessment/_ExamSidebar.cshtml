@@ -1,0 +1,14 @@
+@{ var active = ViewData["ExamNav"] as string ?? ""; }
+<div class="sidebar-section-label">Dashboard</div>
+<a asp-action="Dashboard" class="sidebar-stack-item @(active == "Dashboard" ? "active" : "")"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+<a asp-action="Exams" class="sidebar-stack-item @(active == "Exams" ? "active" : "")"><i class="bi bi-journal-text"></i><span>Exams</span></a>
+<a asp-action="Assessments" class="sidebar-stack-item @(active == "Assessments" ? "active" : "")"><i class="bi bi-clipboard-data"></i><span>Assessments</span></a>
+<div class="sidebar-divider"></div>
+<div class="sidebar-section-label">Exams</div>
+<a asp-action="Index" asp-route-viewTerm="FIRST_TERM" class="sidebar-stack-item"><i class="bi bi-journal-bookmark"></i><span>1st Term Exam</span></a>
+<a asp-action="Index" asp-route-viewTerm="SECOND_TERM" class="sidebar-stack-item"><i class="bi bi-journal-check"></i><span>2nd Term Exam</span></a>
+<a asp-action="Index" asp-route-viewTerm="THIRD_TERM" class="sidebar-stack-item"><i class="bi bi-award"></i><span>3rd Term (Finals)</span></a>
+<div class="sidebar-divider"></div>
+<div class="sidebar-section-label">Assessments</div>
+<a asp-action="Create" class="sidebar-stack-item"><i class="bi bi-plus-square"></i><span>Create Assessment</span></a>
+<a asp-action="History" class="sidebar-stack-item"><i class="bi bi-clock-history"></i><span>Assessment History</span></a>

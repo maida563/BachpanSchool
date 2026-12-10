@@ -1,0 +1,596 @@
+
+@model BachpanSchool.Models.TeacherStatusHistory
+
+@{
+    ViewData["Title"] = "Edit Teacher Status";
+
+    var oldStatus = Model.OldStatus?.Trim().ToUpperInvariant() ?? "UNKNOWN";
+}
+
+@functions {
+    public string GetStatusClass(string? status)
+    {
+        return status?.Trim().ToUpperInvariant() switch
+        {
+            "ACTIVE" => "status-active",
+            "RESIGNED" => "status-resigned",
+            "TERMINATED" => "status-terminated",
+            _ => "status-unknown"
+        };
+    }
+}
+
+<style>
+    .teacher-page {
+        padding: 28px !important;
+        min-height: 100vh;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    /* SIDEBAR */
+    .teacher-sidebar {
+        width: 100%;
+        min-height: 570px;
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 10px 24px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .brand-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: rgba(255,255,255,.13);
+        color: white;
+        font-size: 22px;
+    }
+
+    .brand-name {
+        color: white;
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .brand-subtitle {
+        color: #C5D2E2;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    .sidebar-label {
+        color: #AABBD1;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        margin: 12px 14px 14px;
+    }
+
+    .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 88px;
+        box-sizing: border-box;
+        padding: 18px 16px;
+        margin: 0 0 12px;
+        color: #E0E8F2;
+        background: transparent;
+        border-radius: 13px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+    .teacher-nav i {
+        font-size: 21px;
+    }
+
+    .teacher-sidebar > a.teacher-nav:hover {
+        background: rgba(255,255,255,.10);
+        color: white;
+    }
+
+    .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: white;
+    }
+
+    /* MAIN CONTENT */
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 23px;
+    }
+
+    .page-heading h2 {
+        color: #263449;
+        font-size: 25px;
+        font-weight: 750;
+        margin: 0 0 6px;
+    }
+
+    .page-heading p {
+        color: #8792A1;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        min-height: 42px;
+        border-radius: 8px;
+        background: #F0F2F5;
+        color: #526176 !important;
+        border: 1px solid #E1E6ED;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none !important;
+    }
+
+    .edit-panel {
+        background: white;
+        border-radius: 13px;
+        box-shadow: 0 2px 12px rgba(31,54,87,.05);
+        overflow: hidden;
+        margin-bottom: 22px;
+    }
+
+    .edit-panel-header {
+        padding: 20px 23px;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+    .edit-panel-header h4 {
+        font-size: 16px;
+        font-weight: 700;
+        color: #263449;
+        margin: 0 0 5px;
+    }
+
+    .edit-panel-header p {
+        color: #8792A1;
+        font-size: 12px;
+        margin: 0;
+    }
+
+    .edit-panel-body {
+        padding: 24px;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .form-field {
+        min-width: 0;
+    }
+
+    .form-field.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-label {
+        display: block;
+        color: #526176;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 44px;
+        border: 1px solid #DCE2EA;
+        border-radius: 8px;
+        font-size: 13px;
+        color: #263449;
+        padding: 10px 13px;
+        box-shadow: none !important;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #315D9A;
+    }
+
+    .readonly-field {
+        background: #F3F5F8 !important;
+        color: #667387 !important;
+        cursor: not-allowed;
+    }
+
+    textarea.form-control {
+        min-height: 105px;
+        resize: vertical;
+    }
+
+    .form-text {
+        font-size: 11px;
+        color: #929DAB;
+        margin-top: 6px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 750;
+    }
+
+    .status-active {
+        color: #21834C;
+        background: #E5F6EC;
+    }
+
+    .status-resigned {
+        color: #B77912;
+        background: #FFF2D9;
+    }
+
+    .status-terminated {
+        color: #C8232A;
+        background: #FDE8E8;
+    }
+
+    .status-unknown {
+        color: #64728A;
+        background: #EDF0F5;
+    }
+
+    .change-date-note {
+        background: #EEF4FC;
+        border: 1px solid #DCE8F7;
+        border-radius: 8px;
+        padding: 11px 13px;
+        color: #42628B;
+        font-size: 11px;
+        margin-top: 7px;
+    }
+
+    .validation-message {
+        color: #D52B32;
+        font-size: 11px;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .edit-panel-footer {
+        padding: 18px 24px;
+        border-top: 1px solid #EDF0F4;
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .btn-cancel,
+    .btn-save {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 19px;
+        min-height: 42px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none !important;
+        cursor: pointer;
+    }
+
+    .btn-cancel {
+        background: #F0F2F5;
+        color: #526176 !important;
+        border: 1px solid #E1E6ED;
+    }
+
+    .btn-save {
+        background: #E5252A;
+        color: white;
+        border: 1px solid #E5252A;
+    }
+
+    .btn-save:hover {
+        background: #C91D23;
+    }
+
+    @@media (max-width: 850px) {
+        .teacher-page {
+            padding: 20px !important;
+        }
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-sidebar {
+            min-height: auto;
+        }
+
+        .teacher-sidebar > a.teacher-nav {
+            display: inline-flex;
+            width: calc(50% - 8px);
+            vertical-align: top;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .teacher-page {
+            padding: 15px 9px !important;
+        }
+
+        .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-field.full-width {
+            grid-column: auto;
+        }
+
+        .edit-panel-body {
+            padding: 17px;
+        }
+
+        .edit-panel-footer {
+            padding: 16px;
+        }
+
+        .edit-panel-footer a,
+        .edit-panel-footer button {
+            flex: 1;
+        }
+    }
+</style>
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- TEACHER MODULE SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="teacher-content">
+
+            <!-- HEADING -->
+            <div class="page-heading">
+
+                <div>
+                    <h2>Edit Teacher Status</h2>
+                    <p>
+                        Update the recorded employment status change.
+                    </p>
+                </div>
+
+                <a asp-action="Index" class="btn-back">
+                    <i class="bi bi-arrow-left"></i>
+                    Back to Status History
+                </a>
+
+            </div>
+
+            <form asp-action="Edit"
+                  asp-route-id="@Model.StatusHistoryId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" asp-for="StatusHistoryId" />
+
+                <!-- Keep the original teacher and change date -->
+                <input type="hidden" asp-for="TeacherId" />
+                <input type="hidden" asp-for="EffectiveDate" />
+
+                <!-- Keep previous status unchanged -->
+                <input type="hidden" asp-for="OldStatus" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger"
+                     role="alert">
+                </div>
+
+                <!-- TEACHER INFORMATION -->
+                <div class="edit-panel">
+
+                    <div class="edit-panel-header">
+                        <h4>
+                            <i class="bi bi-person me-2"></i>
+                            Teacher Information
+                        </h4>
+
+                        <p>
+                            Teacher associated with this status history record.
+                        </p>
+                    </div>
+
+                    <div class="edit-panel-body">
+
+                        <div class="form-grid">
+
+                            <div class="form-field">
+                                <label class="form-label">Teacher Name</label>
+
+                                <input type="text"
+                                       class="form-control readonly-field"
+                                       value="@(Model.Teacher?.TeacherName ?? "Teacher")"
+                                       readonly />
+                            </div>
+
+                            <div class="form-field">
+                                <label class="form-label">Teacher Code</label>
+
+                                <input type="text"
+                                       class="form-control readonly-field"
+                                       value="@(Model.Teacher?.TeacherCode ?? "Not available")"
+                                       readonly />
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- STATUS CHANGE -->
+                <div class="edit-panel">
+
+                    <div class="edit-panel-header">
+                        <h4>
+                            <i class="bi bi-arrow-left-right me-2"></i>
+                            Status Change Information
+                        </h4>
+
+                        <p>
+                            Review the previous status and update the new status.
+                        </p>
+                    </div>
+
+                    <div class="edit-panel-body">
+
+                        <div class="form-grid">
+
+                            <div class="form-field">
+                                <label class="form-label">
+                                    Previous Status
+                                </label>
+
+                                <div class="form-control readonly-field d-flex align-items-center">
+                                    <span class="status-badge @GetStatusClass(oldStatus)">
+                                        @oldStatus
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label asp-for="NewStatus" class="form-label">
+                                    New Status <span class="text-danger">*</span>
+                                </label>
+
+                                <select asp-for="NewStatus"
+                                        asp-items="ViewBag.StatusList"
+                                        class="form-select">
+                                    <option value="">-- Select New Status --</option>
+                                </select>
+
+                                <span asp-validation-for="NewStatus"
+                                      class="validation-message"></span>
+                            </div>
+
+                            <div class="form-field">
+                                <label class="form-label">Change Date</label>
+
+                                <input type="text"
+                                       class="form-control readonly-field"
+                                       value="@Model.EffectiveDate.ToString("dd MMMM yyyy")"
+                                       readonly />
+
+                                <div class="change-date-note">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Change Date is recorded automatically and cannot be edited here.
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label asp-for="NoticeGivenDate" class="form-label">
+                                    Notice Given Date
+                                </label>
+
+                                <input asp-for="NoticeGivenDate"
+                                       type="date"
+                                       class="form-control" />
+
+                                <span asp-validation-for="NoticeGivenDate"
+                                      class="validation-message"></span>
+                            </div>
+
+                            <div class="form-field full-width">
+                                <label asp-for="Reason" class="form-label">
+                                    Reason for Status Change
+                                </label>
+
+                                <textarea asp-for="Reason"
+                                          class="form-control"
+                                          rows="4"
+                                          placeholder="Enter reason for this status change..."></textarea>
+
+                                <span asp-validation-for="Reason"
+                                      class="validation-message"></span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="edit-panel-footer">
+
+                        <a asp-action="Index" class="btn-cancel">
+                            <i class="bi bi-x-circle"></i>
+                            Cancel
+                        </a>
+
+                        <button type="submit" class="btn-save">
+                            <i class="bi bi-check-circle"></i>
+                            Save Changes
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </main>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

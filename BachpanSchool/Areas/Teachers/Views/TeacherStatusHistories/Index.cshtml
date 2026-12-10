@@ -1,0 +1,976 @@
+
+@model IEnumerable<BachpanSchool.Models.TeacherStatusHistory>
+
+@using System
+@using System.Linq
+@using System.Collections.Generic
+
+@{
+    ViewData["Title"] = "Teacher Status";
+
+    var teachers = ViewBag.Teachers as List<BachpanSchool.Models.Teacher>
+        ?? new List<BachpanSchool.Models.Teacher>();
+
+    var latestHistories =
+        ViewBag.LatestHistoryByTeacher
+        as Dictionary<long, BachpanSchool.Models.TeacherStatusHistory>
+        ?? new Dictionary<long, BachpanSchool.Models.TeacherStatusHistory>();
+
+    int totalTeachers = (int)(ViewBag.TotalTeachers ?? 0);
+    int activeCount = (int)(ViewBag.ActiveCount ?? 0);
+    int resignedCount = (int)(ViewBag.ResignedCount ?? 0);
+    int terminatedCount = (int)(ViewBag.TerminatedCount ?? 0);
+}
+
+@functions {
+    public string GetStatusClass(string? status)
+    {
+        return status?.Trim().ToUpperInvariant() switch
+        {
+            "ACTIVE" => "status-active",
+            "RESIGNED" => "status-resigned",
+            "TERMINATED" => "status-terminated",
+            _ => "status-unknown"
+        };
+    }
+
+    public string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "T";
+
+        return string.Join("",
+            name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Take(2)
+                .Select(n => n.Substring(0, 1).ToUpperInvariant()));
+    }
+}
+
+<style>
+    .teacher-page {
+        padding: 28px !important;
+        min-height: 100vh;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    /* SIDEBAR */
+
+    .teacher-sidebar {
+        width: 100%;
+        min-height: 570px;
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 10px 24px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .brand-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: rgba(255,255,255,.13);
+        color: white;
+        font-size: 22px;
+    }
+
+    .brand-name {
+        color: white;
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .brand-subtitle {
+        color: #C5D2E2;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    .sidebar-label {
+        color: #AABBD1;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        margin: 12px 14px 14px;
+    }
+
+    .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 88px;
+        box-sizing: border-box;
+        padding: 18px 16px;
+        margin: 0 0 12px;
+        color: #E0E8F2;
+        background: transparent;
+        border-radius: 13px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+    .teacher-nav i {
+        font-size: 21px;
+    }
+
+    .teacher-sidebar > a.teacher-nav:hover {
+        background: rgba(255,255,255,.10);
+        color: white;
+    }
+
+    .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: white;
+    }
+
+    /* MAIN CONTENT */
+
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .status-heading {
+        color: #263449;
+        font-size: 25px;
+        font-weight: 750;
+        margin: 0 0 6px;
+    }
+
+    .status-description {
+        color: #8792A1;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .heading-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .btn-back-teacher,
+    .btn-add-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        min-height: 42px;
+        border-radius: 8px;
+        text-decoration: none !important;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .btn-back-teacher {
+        background: #F0F2F5;
+        color: #526176 !important;
+        border: 1px solid #E1E6ED;
+    }
+
+    .btn-add-status {
+        background: #E5252A;
+        color: white !important;
+        border: 1px solid #E5252A;
+    }
+
+    .btn-add-status:hover {
+        background: #C91E23;
+        color: white !important;
+    }
+
+    /* SUMMARY CARDS */
+
+    .status-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin: 23px 0;
+    }
+
+    .status-summary-card {
+        background: white;
+        border-radius: 12px;
+        padding: 19px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        box-shadow: 0 2px 10px rgba(31,54,87,.04);
+    }
+
+    .status-summary-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        font-size: 21px;
+    }
+
+    .summary-total {
+        background: #E9F0FB;
+        color: #315D9A;
+    }
+
+    .summary-active {
+        background: #E5F6EC;
+        color: #21834C;
+    }
+
+    .summary-resigned {
+        background: #FFF1E5;
+        color: #D47A22;
+    }
+
+    .summary-terminated {
+        background: #FDEBEC;
+        color: #D52B32;
+    }
+
+    .status-summary-number {
+        font-size: 23px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #263449;
+    }
+
+    .status-summary-label {
+        color: #8792A1;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    /* TEACHER TABLE */
+
+    .status-roster {
+        background: white;
+        border-radius: 13px;
+        box-shadow: 0 2px 12px rgba(31,54,87,.05);
+        overflow: hidden;
+        margin-bottom: 23px;
+    }
+
+    .status-roster-header {
+        padding: 20px 22px;
+        border-bottom: 1px solid #EDF0F4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .status-roster-header h4 {
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 5px;
+        color: #263449;
+    }
+
+    .status-roster-header p {
+        font-size: 12px;
+        color: #8994A3;
+        margin: 0;
+    }
+
+    .status-record-count {
+        background: #F0F2F5;
+        color: #526176;
+        padding: 7px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    /* FILTERS */
+
+    .status-filter {
+        background: #F7F8FA;
+        border: 1px solid #E9EDF2;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 18px 20px;
+    }
+
+    .status-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 210px;
+        gap: 12px;
+    }
+
+    .status-filter input,
+    .status-filter select {
+        width: 100%;
+        min-height: 41px;
+        padding: 9px 12px;
+        border: 1px solid #DCE2EA;
+        border-radius: 7px;
+        background: white;
+        color: #263449;
+        font-size: 12px;
+        outline: none;
+    }
+
+    .status-filter input:focus,
+    .status-filter select:focus {
+        border-color: #1F3657;
+        box-shadow: 0 0 0 3px rgba(31,54,87,.07);
+    }
+
+    /* TABLE */
+
+    .status-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .status-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+        margin: 0;
+    }
+
+    .status-table th {
+        background: #F7F8FA;
+        color: #7D8999;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        padding: 14px 13px;
+        text-align: left;
+        white-space: nowrap;
+        border-bottom: 1px solid #E9EDF2;
+    }
+
+    .status-table td {
+        padding: 15px 13px;
+        font-size: 12px;
+        color: #46546A;
+        border-bottom: 1px solid #F0F2F5;
+        vertical-align: middle;
+    }
+
+    .status-table tbody tr:hover {
+        background: #FAFBFD;
+    }
+
+    .teacher-cell {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .teacher-avatar {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        border-radius: 50%;
+        background: #E9F0FB;
+        color: #315D9A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .teacher-cell-name {
+        font-weight: 700;
+        color: #263449;
+        font-size: 12px;
+    }
+
+    .teacher-cell-code {
+        font-size: 10px;
+        color: #929DAB;
+        margin-top: 3px;
+    }
+
+    /* STATUS BADGES */
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        color: #21834C;
+        background: #E5F6EC;
+    }
+
+    .status-resigned {
+        color: #B77912;
+        background: #FFF2D9;
+    }
+
+    .status-terminated {
+        color: #C8232A;
+        background: #FDE8E8;
+    }
+
+    .status-unknown {
+        color: #64728A;
+        background: #EDF0F5;
+    }
+
+    .status-previous-empty {
+        color: #929DAB;
+        font-size: 12px;
+    }
+
+    /* ACTION */
+
+    .status-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .status-create {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        color: white !important;
+        background: #E5252A;
+        padding: 9px 12px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 650;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background .2s ease;
+    }
+
+    .status-create:hover {
+        background: #C91E23;
+    }
+
+    .status-empty {
+        text-align: center;
+        padding: 38px 15px !important;
+        color: #8994A3 !important;
+        font-size: 13px;
+    }
+
+    .status-empty i {
+        display: block;
+        font-size: 32px;
+        margin-bottom: 10px;
+        color: #B9C3D0;
+    }
+
+    .status-table-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 16px 22px;
+        border-top: 1px solid #EDF0F4;
+        color: #8792A1;
+        font-size: 11px;
+    }
+
+    .status-alert {
+        border-radius: 9px;
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    /* RESPONSIVE */
+
+    @@media (max-width: 1100px) {
+        .status-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .teacher-page {
+            padding: 20px !important;
+        }
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-sidebar {
+            min-height: auto;
+        }
+
+        .teacher-sidebar > a.teacher-nav {
+            display: inline-flex;
+            width: calc(50% - 8px);
+            vertical-align: top;
+        }
+
+        .status-filter-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .teacher-page {
+            padding: 15px 9px !important;
+        }
+
+        .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .status-summary {
+            grid-template-columns: 1fr;
+        }
+
+        .heading-actions {
+            width: 100%;
+        }
+
+        .heading-actions a {
+            width: 100%;
+        }
+
+        .status-roster-header {
+            padding: 16px;
+        }
+    }
+</style>
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="teacher-content">
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show status-alert">
+                    <i class="bi bi-check-circle me-2"></i>
+                    @TempData["SuccessMessage"]
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            }
+
+            @if (TempData["StatusHistoryError"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show status-alert">
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    @TempData["StatusHistoryError"]
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            }
+
+            <!-- PAGE HEADING -->
+            <div class="page-heading mb-4">
+
+                <div>
+                    <h2 class="status-heading">
+                        Teacher Status
+                    </h2>
+
+                    <p class="status-description">
+                        View each teacher's previous and current employment status.
+                    </p>
+                </div>
+
+                <div class="heading-actions">
+
+                    <a asp-controller="Teachers"
+                       asp-action="Index"
+                       class="btn-back-teacher">
+                        <i class="bi bi-arrow-left"></i>
+                        Back to Teacher Management
+                    </a>
+
+                    <a asp-action="Create"
+                       class="btn-add-status">
+                        <i class="bi bi-plus-lg"></i>
+                        Change Status
+                    </a>
+
+                </div>
+
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="status-summary">
+
+                <div class="status-summary-card">
+                    <div class="status-summary-icon summary-total">
+                        <i class="bi bi-people"></i>
+                    </div>
+
+                    <div>
+                        <div class="status-summary-number">@totalTeachers</div>
+                        <div class="status-summary-label">Total Teachers</div>
+                    </div>
+                </div>
+
+                <div class="status-summary-card">
+                    <div class="status-summary-icon summary-active">
+                        <i class="bi bi-person-check"></i>
+                    </div>
+
+                    <div>
+                        <div class="status-summary-number">@activeCount</div>
+                        <div class="status-summary-label">Currently Active</div>
+                    </div>
+                </div>
+
+                <div class="status-summary-card">
+                    <div class="status-summary-icon summary-resigned">
+                        <i class="bi bi-person-dash"></i>
+                    </div>
+
+                    <div>
+                        <div class="status-summary-number">@resignedCount</div>
+                        <div class="status-summary-label">Currently Resigned</div>
+                    </div>
+                </div>
+
+                <div class="status-summary-card">
+                    <div class="status-summary-icon summary-terminated">
+                        <i class="bi bi-person-x"></i>
+                    </div>
+
+                    <div>
+                        <div class="status-summary-number">@terminatedCount</div>
+                        <div class="status-summary-label">Currently Terminated</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ALL TEACHERS -->
+            <div class="status-roster">
+
+                <div class="status-roster-header">
+
+                    <div>
+                        <h4>All Teachers</h4>
+
+                        <p>
+                            Manage previous and current employment statuses.
+                        </p>
+                    </div>
+
+                    <span class="status-record-count">
+                        @totalTeachers Teachers
+                    </span>
+
+                </div>
+
+                <!-- SEARCH AND FILTER -->
+                <div class="status-filter">
+
+                    <div class="status-filter-grid">
+
+                        <input type="text"
+                               id="teacherSearch"
+                               placeholder="Search teacher name or teacher code..." />
+
+                        <select id="teacherStatusFilter">
+                            <option value="">All Current Statuses</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="RESIGNED">Resigned</option>
+                            <option value="TERMINATED">Terminated</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <!-- TEACHER TABLE -->
+                <div class="status-table-wrapper">
+
+                    <table class="status-table" id="teachersTable">
+
+                        <thead>
+                            <tr>
+                                <th>Teacher</th>
+                                <th>Phone</th>
+                                <th>Joining Date</th>
+                                <th>Previous Status</th>
+                                <th>Current Status</th>
+                                <th>Last Change Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @if (teachers.Any())
+                            {
+                                foreach (var teacher in teachers)
+                                {
+                                    var currentStatus =
+                                        teacher.CurrentStatus?.Trim().ToUpperInvariant()
+                                        ?? "UNKNOWN";
+
+                                    latestHistories.TryGetValue(
+                                        teacher.TeacherId,
+                                        out var latestHistory);
+
+                                    var previousStatus =
+                                        latestHistory?.OldStatus?.Trim().ToUpperInvariant();
+
+                                    var teacherName =
+                                        teacher.TeacherName ?? "Teacher";
+
+                                    <tr>
+
+                                        <!-- TEACHER -->
+                                        <td>
+                                            <div class="teacher-cell">
+
+                                                <div class="teacher-avatar">
+                                                    @GetInitials(teacherName)
+                                                </div>
+
+                                                <div>
+                                                    <div class="teacher-cell-name">
+                                                        @teacherName
+                                                    </div>
+
+                                                    <div class="teacher-cell-code">
+                                                        Code: @teacher.TeacherCode
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </td>
+
+                                        <!-- PHONE -->
+                                        <td>
+                                            @(string.IsNullOrWhiteSpace(teacher.Phone)
+                                                ? "—"
+                                                : teacher.Phone)
+                                        </td>
+
+                                        <!-- JOINING DATE -->
+                                        <td>
+                                            @teacher.JoiningDate.ToString("dd MMM yyyy")
+                                        </td>
+
+                                        <!-- PREVIOUS STATUS -->
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(previousStatus))
+                                            {
+                                                <span class="status-badge @GetStatusClass(previousStatus)">
+                                                    @previousStatus
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-previous-empty">
+                                                    —
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <!-- CURRENT STATUS -->
+                                        <td>
+                                            <span class="status-badge @GetStatusClass(currentStatus)">
+                                                @currentStatus
+                                            </span>
+                                        </td>
+
+                                        <!-- LAST CHANGE DATE -->
+                                        <td>
+                                            @if (latestHistory != null)
+                                            {
+                                                @latestHistory.EffectiveDate.ToString("dd MMM yyyy")
+                                            }
+                                            else
+                                            {
+                                                <span>—</span>
+                                            }
+                                        </td>
+
+                                        <!-- ACTION -->
+                                        <td>
+                                            <div class="status-actions">
+
+                                                <a asp-action="Create"
+                                                   asp-route-teacherId="@teacher.TeacherId"
+                                                   class="status-create"
+                                                   title="Change Teacher Status">
+
+                                                    <i class="bi bi-arrow-left-right"></i>
+                                                    Change Status
+
+                                                </a>
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="status-empty">
+                                        <i class="bi bi-people"></i>
+                                        No teachers have been added yet.
+                                    </td>
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- FOOTER -->
+                <div class="status-table-footer">
+
+                    <span id="teacherCount">
+                        Showing @totalTeachers teachers
+                    </span>
+
+                    <span>
+                        Bachpan - A Project of City Best School
+                    </span>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput =
+            document.getElementById("teacherSearch");
+
+        const statusFilter =
+            document.getElementById("teacherStatusFilter");
+
+        const table =
+            document.getElementById("teachersTable");
+
+        const countLabel =
+            document.getElementById("teacherCount");
+
+        if (!searchInput || !statusFilter || !table || !countLabel) {
+            return;
+        }
+
+        const rows = table.querySelectorAll("tbody tr");
+
+        const totalTeachers = @totalTeachers;
+
+        function filterTeachers() {
+
+            const searchValue =
+                searchInput.value.toLowerCase().trim();
+
+            const selectedStatus =
+                statusFilter.value.toUpperCase();
+
+            let visibleCount = 0;
+
+            rows.forEach(function (row) {
+
+                if (row.querySelector(".status-empty")) {
+                    return;
+                }
+
+                const rowText =
+                    row.textContent.toLowerCase();
+
+                const currentStatus =
+                    row.querySelector(
+                        "td:nth-child(5) .status-badge"
+                    )?.textContent.trim().toUpperCase() || "";
+
+                const matchesSearch =
+                    rowText.includes(searchValue);
+
+                const matchesStatus =
+                    selectedStatus === "" ||
+                    currentStatus === selectedStatus;
+
+                const showRow =
+                    matchesSearch && matchesStatus;
+
+                row.style.display = showRow ? "" : "none";
+
+                if (showRow) {
+                    visibleCount++;
+                }
+
+            });
+
+            countLabel.textContent =
+                "Showing " + visibleCount +
+                " of " + totalTeachers + " teachers";
+        }
+
+        searchInput.addEventListener("input", filterTeachers);
+        statusFilter.addEventListener("change", filterTeachers);
+
+    });
+</script>

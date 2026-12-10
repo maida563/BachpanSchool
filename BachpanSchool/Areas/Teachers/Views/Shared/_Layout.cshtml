@@ -1,0 +1,60 @@
+@*
+    Teacher module layout - uses the shared Examination-style shell.
+    The teacher pages used to draw their own sidebar inside every view; that
+    sidebar now lives here once, with the same six links.
+*@
+@{
+    Layout = "_ModuleLayout";
+    ViewData["ModuleTitle"] = "Teacher Management";
+    ViewData["ModuleSubtitle"] = "Teacher Module";
+    ViewData["ModuleIcon"] = "bi-person-badge-fill";
+
+    var c = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var a = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    string Active(bool on) => on ? "active" : "";
+}
+
+@section ModuleStyles {
+    <link rel="stylesheet" href="~/css/teachers.css" asp-append-version="true" />
+    <style>
+        /* Old per-page sidebar grid is no longer needed: the shell provides the sidebar */
+        .teacher-page, .payroll-page { padding: 0 !important; background: transparent !important; min-height: 0 !important; }
+        .teacher-layout, .payroll-layout { display: block !important; min-height: 0 !important; }
+        .teacher-content, .payroll-content { padding: 0 !important; }
+    </style>
+}
+
+@section Sidebar {
+    <div class="sidebar-section-label">Teachers</div>
+    <a asp-controller="Teachers" asp-action="Index" class="sidebar-stack-item @Active(c == "Teachers" && a != "Create")">
+        <i class="bi bi-people"></i><span>All Teachers</span>
+    </a>
+    <a asp-controller="Teachers" asp-action="Create" class="sidebar-stack-item @Active(c == "Teachers" && a == "Create")">
+        <i class="bi bi-person-plus"></i><span>Add Teacher</span>
+    </a>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Records</div>
+    <a asp-controller="TeacherAttendances" asp-action="Index" class="sidebar-stack-item @Active(c == "TeacherAttendances")">
+        <i class="bi bi-calendar-check"></i><span>Teacher Attendance</span>
+    </a>
+    <a asp-controller="TeacherAssignments" asp-action="Index" class="sidebar-stack-item @Active(c == "TeacherAssignments")">
+        <i class="bi bi-journal-bookmark"></i><span>Teacher Assignments</span>
+    </a>
+    <a asp-controller="TeacherStatusHistories" asp-action="Index" class="sidebar-stack-item @Active(c == "TeacherStatusHistories")">
+        <i class="bi bi-clock-history"></i><span>Teacher Status History</span>
+    </a>
+    <a asp-controller="TeacherPayrolls" asp-action="Index" class="sidebar-stack-item @Active(c == "TeacherPayrolls")">
+        <i class="bi bi-cash-coin"></i><span>Teacher Payroll</span>
+    </a>
+}
+
+@section Styles {
+    @RenderSection("Styles", required: false)
+}
+
+@section Scripts {
+    @RenderSection("Scripts", required: false)
+}
+
+@RenderBody()

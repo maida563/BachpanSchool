@@ -1,0 +1,812 @@
+
+@model IEnumerable<BachpanSchool.Models.Teacher>
+
+@using System.Linq
+
+@{
+    ViewData["Title"] = "Teacher Management";
+
+    var teachers = Model?.ToList()
+        ?? new List<BachpanSchool.Models.Teacher>();
+
+    int totalTeachers = teachers.Count;
+
+    int activeTeachers = teachers.Count(t =>
+        string.Equals(t.CurrentStatus, "Active",
+            StringComparison.OrdinalIgnoreCase));
+
+    int inactiveTeachers = totalTeachers - activeTeachers;
+}
+
+<style>
+    .teacher-page {
+        background: #F3F5F8;
+        min-height: 100vh;
+        padding: 28px;
+        color: #263449;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    /* SIDEBAR */
+
+    .teacher-sidebar {
+        background: #1F3657;
+        color: white;
+        border-radius: 14px;
+        padding: 22px 16px;
+        min-height: 570px;
+        box-shadow: 0 4px 15px rgba(31, 54, 87, .10);
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 8px 22px;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+        margin-bottom: 25px;
+    }
+
+    .brand-icon {
+        width: 43px;
+        height: 43px;
+        border-radius: 11px;
+        background: #E5252A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .brand-name {
+        font-size: 17px;
+        font-weight: 750;
+        margin: 0;
+    }
+
+    .brand-subtitle {
+        font-size: 11px;
+        color: #C4D0E0;
+        margin-top: 3px;
+    }
+
+    .sidebar-label {
+        color: #AEBED2;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 0 12px;
+        margin-bottom: 12px;
+    }
+
+    .teacher-nav {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 13px 12px;
+        margin-bottom: 7px;
+        color: #E0E8F2;
+        text-decoration: none;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+    .teacher-nav i {
+        font-size: 18px;
+        width: 22px;
+        text-align: center;
+    }
+
+    .teacher-nav:hover {
+        background: rgba(255,255,255,.10);
+        color: white;
+    }
+
+    .teacher-nav.active {
+        background: #E5252A;
+        color: white;
+    }
+
+    /* MAIN CONTENT */
+
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .page-heading {
+        margin-bottom: 23px;
+    }
+
+    .page-heading h2 {
+        font-size: 26px;
+        font-weight: 750;
+        color: #1F3657;
+        margin-bottom: 6px;
+    }
+
+    .page-heading p {
+        color: #778397;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    /* SUMMARY CARDS */
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 17px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        background: white;
+        border: 1px solid #E8ECF2;
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        box-shadow: 0 3px 10px rgba(31,54,87,.04);
+    }
+
+    .summary-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .icon-total {
+        background: #EAF0FA;
+        color: #1F4B80;
+    }
+
+    .icon-active {
+        background: #E8F6EE;
+        color: #16834A;
+    }
+
+    .icon-inactive {
+        background: #FCEDEF;
+        color: #D52B35;
+    }
+
+    .summary-number {
+        font-size: 25px;
+        font-weight: 750;
+        color: #1F3657;
+        line-height: 1.2;
+    }
+
+    .summary-label {
+        font-size: 13px;
+        color: #7A8798;
+        margin-top: 5px;
+    }
+
+    /* ROSTER */
+
+    .roster-card {
+        background: white;
+        border: 1px solid #E8ECF2;
+        border-radius: 13px;
+        overflow: hidden;
+        box-shadow: 0 3px 12px rgba(31,54,87,.05);
+    }
+
+    .roster-header {
+        padding: 22px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+    .roster-header h4 {
+        font-size: 19px;
+        font-weight: 750;
+        color: #1F3657;
+        margin: 0 0 5px;
+    }
+
+    .roster-header p {
+        font-size: 13px;
+        color: #8792A2;
+        margin: 0;
+    }
+
+    .btn-add-teacher {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #E5252A;
+        color: white;
+        padding: 11px 17px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: .2s;
+    }
+
+    .btn-add-teacher:hover {
+        background: #C91D22;
+        color: white;
+    }
+
+    /* SEARCH */
+
+    .roster-tools {
+        padding: 17px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+    .search-wrapper {
+        position: relative;
+        width: 320px;
+        max-width: 100%;
+    }
+
+    .search-wrapper i {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #8995A5;
+    }
+
+    .search-wrapper input {
+        width: 100%;
+        padding: 10px 13px 10px 38px;
+        border: 1px solid #DDE3EB;
+        border-radius: 8px;
+        font-size: 13px;
+        outline: none;
+    }
+
+    .search-wrapper input:focus {
+        border-color: #1F3657;
+        box-shadow: 0 0 0 3px rgba(31,54,87,.07);
+    }
+
+    .record-count {
+        font-size: 13px;
+        color: #7A8798;
+    }
+
+    .record-count strong {
+        color: #1F3657;
+    }
+
+    /* TABLE */
+
+    .teacher-table {
+        width: 100%;
+        border-collapse: collapse;
+        vertical-align: middle;
+    }
+
+    .teacher-table thead th {
+        background: #F7F8FA;
+        color: #64748B;
+        font-size: 11px;
+        font-weight: 750;
+        padding: 15px 13px;
+        white-space: nowrap;
+        border-bottom: 1px solid #E9EDF2;
+    }
+
+    .teacher-table tbody td {
+        padding: 15px 13px;
+        font-size: 13px;
+        color: #526174;
+        border-bottom: 1px solid #EDF0F4;
+        white-space: nowrap;
+    }
+
+    .teacher-table tbody tr:hover {
+        background: #FAFBFD;
+    }
+
+    .teacher-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .teacher-info {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 185px;
+    }
+
+    .teacher-avatar {
+        width: 39px;
+        height: 39px;
+        min-width: 39px;
+        border-radius: 50%;
+        background: #EAF0FA;
+        color: #1F3657;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 750;
+    }
+
+    .teacher-name {
+        color: #263449;
+        font-weight: 700;
+        margin-bottom: 3px;
+    }
+
+    .teacher-cnic {
+        color: #929DAC;
+        font-size: 11px;
+    }
+
+    .teacher-code {
+        color: #1F3657;
+        font-weight: 650;
+    }
+
+    .salary-text {
+        color: #16834A;
+        font-weight: 700;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 5px 11px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .status-active {
+        color: #16834A;
+        background: #E8F6EE;
+    }
+
+    .status-inactive {
+        color: #C52D37;
+        background: #FCEDEF;
+    }
+
+    /* ACTION BUTTONS */
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 9px;
+        border: 1px solid #E2E7EE;
+        border-radius: 7px;
+        background: white;
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 650;
+        transition: .2s;
+    }
+
+    .action-details {
+        color: #1F4B80;
+    }
+
+    .action-edit {
+        color: #A66B14;
+    }
+
+    .action-delete {
+        color: #D52B35;
+    }
+
+    .action-btn:hover {
+        background: #F3F5F8;
+    }
+
+    .empty-state {
+        padding: 45px 20px !important;
+        text-align: center;
+        color: #8A96A6 !important;
+    }
+
+    .empty-state i {
+        font-size: 30px;
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    .alert {
+        border-radius: 9px;
+        font-size: 14px;
+    }
+
+    /* RESPONSIVE */
+
+    @@media(max-width: 1100px) {
+        .teacher-layout {
+            grid-template-columns: 210px minmax(0, 1fr);
+        }
+
+        .summary-grid {
+            gap: 10px;
+        }
+
+        .summary-card {
+            padding: 14px;
+        }
+    }
+
+    @@media(max-width: 850px) {
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-sidebar {
+            min-height: auto;
+        }
+
+        .teacher-nav {
+            display: inline-flex;
+            margin: 3px;
+        }
+
+        .summary-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media(max-width: 600px) {
+        .teacher-page {
+            padding: 15px 9px;
+        }
+
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .roster-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .roster-tools {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .search-wrapper {
+            width: 100%;
+        }
+
+        .page-heading h2 {
+            font-size: 22px;
+        }
+    }
+</style>
+
+<div class="teacher-page">
+
+    <!-- SUCCESS MESSAGE -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- ERROR MESSAGE -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="teacher-layout">
+
+        <!-- LEFT SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="teacher-content">
+
+            <div class="page-heading">
+                <h2>Teacher Management</h2>
+                <p>Manage your teaching staff and their information.</p>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-total">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number">@totalTeachers</div>
+                        <div class="summary-label">Total Teachers</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-active">
+                        <i class="bi bi-person-check"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number">@activeTeachers</div>
+                        <div class="summary-label">Active Teachers</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-inactive">
+                        <i class="bi bi-person-x"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number">@inactiveTeachers</div>
+                        <div class="summary-label">Inactive Teachers</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- FACULTY ROSTER -->
+            <section class="roster-card">
+
+                <div class="roster-header">
+                    <div>
+                        <h4>Faculty Roster</h4>
+                        <p>View and manage all registered teachers.</p>
+                    </div>
+
+                    <a asp-controller="Teachers"
+                       asp-action="Create"
+                       class="btn-add-teacher">
+                        <i class="bi bi-plus-lg"></i>
+                        Add Teacher
+                    </a>
+                </div>
+
+                <!-- SEARCH -->
+                <div class="roster-tools">
+
+                    <div class="search-wrapper">
+                        <i class="bi bi-search"></i>
+                        <input type="text"
+                               id="teacherSearch"
+                               placeholder="Search by name, code, CNIC or phone..." />
+                    </div>
+
+                    <div class="record-count">
+                        Showing <strong id="visibleCount">@totalTeachers</strong>
+                        of <strong>@totalTeachers</strong> teachers
+                    </div>
+
+                </div>
+
+                <!-- TABLE -->
+                <div class="table-responsive">
+
+                    <table class="teacher-table">
+
+                        <thead>
+                            <tr>
+                                <th>TEACHER</th>
+                                <th>TEACHER CODE</th>
+                                <th>PHONE</th>
+                                <th>MONTHLY SALARY</th>
+                                <th>JOINING DATE</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="teacherTableBody">
+
+                            @if (!teachers.Any())
+                            {
+                                <tr>
+                                    <td colspan="7" class="empty-state">
+                                        <i class="bi bi-people"></i>
+                                        No teachers have been added yet.
+                                        <br />
+                                        Use the Add Teacher button to register a teacher.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var item in teachers)
+                                {
+                                    var initials = string.IsNullOrWhiteSpace(item.TeacherName)
+                                        ? "T"
+                                        : string.Concat(item.TeacherName
+                                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                            .Take(2)
+                                            .Select(n => n.Substring(0, 1).ToUpper()));
+
+                                    bool isActive = string.Equals(
+                                        item.CurrentStatus,
+                                        "Active",
+                                        StringComparison.OrdinalIgnoreCase);
+
+                                    <tr class="teacher-row">
+
+                                        <td>
+                                            <div class="teacher-info">
+                                                <div class="teacher-avatar">
+                                                    @initials
+                                                </div>
+
+                                                <div>
+                                                    <div class="teacher-name">
+                                                        @item.TeacherName
+                                                    </div>
+                                                    <div class="teacher-cnic">
+                                                        CNIC: @item.Cnic
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <span class="teacher-code">
+                                                @item.TeacherCode
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @item.Phone
+                                        </td>
+
+                                        <td>
+                                            <span class="salary-text">
+                                                Rs. @item.MonthlySalary.ToString("N0")
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @item.JoiningDate
+                                        </td>
+
+                                        <td>
+                                            @if (isActive)
+                                            {
+                                                <span class="status-badge status-active">
+                                                    @item.CurrentStatus
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge status-inactive">
+                                                    @item.CurrentStatus
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            <div class="action-buttons">
+
+                                                <a asp-controller="Teachers"
+                                                   asp-action="Details"
+                                                   asp-route-id="@item.TeacherId"
+                                                   class="action-btn action-details"
+                                                   title="View Teacher">
+                                                    <i class="bi bi-eye"></i>
+                                                    View
+                                                </a>
+
+                                                <a asp-controller="Teachers"
+                                                   asp-action="Edit"
+                                                   asp-route-id="@item.TeacherId"
+                                                   class="action-btn action-edit"
+                                                   title="Edit Teacher">
+                                                    <i class="bi bi-pencil"></i>
+                                                    Edit
+                                                </a>
+
+                                                <a asp-controller="Teachers"
+                                                   asp-action="Delete"
+                                                   asp-route-id="@item.TeacherId"
+                                                   class="action-btn action-delete"
+                                                   title="Delete Teacher">
+                                                    <i class="bi bi-trash"></i>
+                                                    Delete
+                                                </a>
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                }
+                            }
+
+                            <tr id="noSearchResults" style="display:none;">
+                                <td colspan="7" class="empty-state">
+                                    <i class="bi bi-search"></i>
+                                    No matching teachers found.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        const searchInput = document.getElementById("teacherSearch");
+
+        if (searchInput) {
+            searchInput.addEventListener("input", function () {
+
+                const searchValue = this.value.toLowerCase().trim();
+                const rows = document.querySelectorAll(".teacher-row");
+
+                let visible = 0;
+
+                rows.forEach(function (row) {
+                    const rowText = row.innerText.toLowerCase();
+                    const matches = rowText.includes(searchValue);
+
+                    row.style.display = matches ? "" : "none";
+
+                    if (matches) {
+                        visible++;
+                    }
+                });
+
+                document.getElementById("visibleCount").textContent = visible;
+
+                const noResults = document.getElementById("noSearchResults");
+
+                if (noResults) {
+                    noResults.style.display =
+                        visible === 0 && rows.length > 0 ? "" : "none";
+                }
+            });
+        }
+    </script>
+}

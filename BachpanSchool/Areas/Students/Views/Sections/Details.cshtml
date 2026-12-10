@@ -1,0 +1,37 @@
+@model BachpanSchool.Models.Section
+
+@{
+    ViewData["Title"] = "Section Details";
+    int enrollmentCount = ViewBag.EnrollmentCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Section Details</h2>
+        <p class="text-muted mb-0">Details for @Model.Class.ClassName - @Model.SectionName.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.SectionId" class="btn btn-warning">Edit</a>
+        <a asp-action="Index" asp-route-classId="@Model.ClassId" class="btn btn-outline-secondary">Back to Sections</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm col-md-6">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Class</dt>
+            <dd class="col-sm-8">@Model.Class.ClassName</dd>
+
+            <dt class="col-sm-4">Section Name</dt>
+            <dd class="col-sm-8">@Model.SectionName</dd>
+
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8">
+                <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary")">@(Model.IsActive ? "Active" : "Inactive")</span>
+            </dd>
+
+            <dt class="col-sm-4">Total Enrollments</dt>
+            <dd class="col-sm-8">@enrollmentCount</dd>
+        </dl>
+    </div>
+</div>

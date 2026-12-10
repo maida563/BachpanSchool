@@ -1,0 +1,331 @@
+@model BachpanSchool.Models.TransactionHistoryViewModel
+
+@{
+    ViewData["Title"] = "Transaction History";
+    var isDay = Model.DateRange == "day";
+    var isMonth = Model.DateRange == "month";
+    var isCustom = Model.DateRange == "custom" || (string.IsNullOrEmpty(Model.DateRange) && (Model.DateFrom.HasValue || Model.DateTo.HasValue));
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-clock-history me-2 text-primary"></i>Transaction History</h2>
+        <p class="text-muted mb-0">Chronological log of every payment, charge, discount, and purchase.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="PurchaseHistory" class="btn btn-outline-primary">
+            <i class="bi bi-bag-check me-1"></i>Purchase Items
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Fees &amp; Charges
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100 border-start border-success border-4">
+            <div class="card-body">
+                <div class="small text-muted">Total Payments</div>
+                <div class="fs-4 fw-bold text-success">@Model.TotalPayments.ToString("N2")</div>
+                <small class="text-muted">@Model.History.Count(h => h.Category == "PAYMENT") transaction(s)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100 border-start border-danger border-4">
+            <div class="card-body">
+                <div class="small text-muted">Total Charges</div>
+                <div class="fs-4 fw-bold text-danger">@Model.TotalCharges.ToString("N2")</div>
+                <small class="text-muted">@Model.History.Count(h => h.Category == "CHARGE") record(s)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100 border-start border-primary border-4">
+            <div class="card-body">
+                <div class="small text-muted">Total Discounts</div>
+                <div class="fs-4 fw-bold text-primary">@Model.TotalDiscounts.ToString("N2")</div>
+                <small class="text-muted">@Model.History.Count(h => h.Category == "DISCOUNT") record(s)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100 border-start border-info border-4">
+            <div class="card-body">
+                <div class="small text-muted">Total Purchases</div>
+                <div class="fs-4 fw-bold text-info">@Model.TotalPurchases.ToString("N2")</div>
+                <small class="text-muted">@Model.History.Count(h => h.Category == "PURCHASE") record(s)</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters – auto-submit on change, no filter button -->
+<form asp-action="TransactionHistory" method="get" id="txFilterForm" class="card mb-4">
+    <div class="card-header bg-white py-3">
+        <strong><i class="bi bi-funnel me-1"></i>Filter Transactions</strong>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Student</label>
+                <select name="studentId" class="form-select auto-filter">
+                    <option value="">All Students</option>
+                    @foreach (var s in Model.Students)
+                    {
+                        <option value="@s.Value" selected="@(Model.StudentId?.ToString() == s.Value ? "selected" : null)">@s.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Academic Year</label>
+                <select name="academicYearId" class="form-select auto-filter">
+                    <option value="">All Years</option>
+                    @foreach (var y in Model.AcademicYears)
+                    {
+                        <option value="@y.Value" selected="@(Model.AcademicYearId?.ToString() == y.Value ? "selected" : null)">@y.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Class</label>
+                <select name="classId" id="txClassDropdown" class="form-select">
+                    <option value="">All Classes</option>
+                    @foreach (var c in Model.Classes)
+                    {
+                        <option value="@c.Value" selected="@(Model.ClassId?.ToString() == c.Value ? "selected" : null)">@c.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2" id="txSectionDiv" style="@(Model.Sections.Any() ? "" : "display:none;")">
+                <label class="form-label">Section</label>
+                <select name="sectionId" id="txSectionDropdown" class="form-select auto-filter">
+                    <option value="">All Sections</option>
+                    @foreach (var s in Model.Sections)
+                    {
+                        <option value="@s.Value" selected="@(Model.SectionId?.ToString() == s.Value ? "selected" : null)">@s.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="CNIC/BForm, Name, Adm#, Roll#" id="txSearchInput" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-select auto-filter">
+                    <option value="ALL" selected="@(string.IsNullOrEmpty(Model.Category) || Model.Category == "ALL" ? "selected" : null)">All</option>
+                    <option value="PAYMENT" selected="@(Model.Category == "PAYMENT" ? "selected" : null)">Payments</option>
+                    <option value="CHARGE" selected="@(Model.Category == "CHARGE" ? "selected" : null)">Charges</option>
+                    <option value="DISCOUNT" selected="@(Model.Category == "DISCOUNT" ? "selected" : null)">Discounts</option>
+                    <option value="PURCHASE" selected="@(Model.Category == "PURCHASE" ? "selected" : null)">Purchases</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Date Filter</label>
+                <select name="dateRange" id="txDateRange" class="form-select">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.DateRange) && !isCustom ? "selected" : null)">All Time</option>
+                    <option value="today" selected="@(Model.DateRange == "today" ? "selected" : null)">Today</option>
+                    <option value="day" selected="@(isDay ? "selected" : null)">Per Day (Specific Date)</option>
+                    <option value="month" selected="@(isMonth ? "selected" : null)">Monthly</option>
+                    <option value="year" selected="@(Model.DateRange == "year" ? "selected" : null)">This Year</option>
+                    <option value="custom" selected="@(isCustom ? "selected" : null)">Date Range (From – To)</option>
+                </select>
+            </div>
+            <div class="col-md-2" id="txDayDiv" style="@(isDay ? "" : "display:none;")">
+                <label class="form-label">Specific Date</label>
+                <input type="date" name="specificDate" id="txSpecificDate" value="@(Model.SpecificDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2" id="txMonthDiv" style="@(isMonth ? "" : "display:none;")">
+                <label class="form-label">Month</label>
+                <input type="month" name="monthInput" id="txMonthInput" value="@(Model.MonthInput ?? DateTime.Today.ToString("yyyy-MM"))" class="form-control" />
+            </div>
+            <div class="col-md-2" id="txDateFromDiv" style="@(isCustom ? "" : "display:none;")">
+                <label class="form-label">From Date</label>
+                <input type="date" name="dateFrom" id="txDateFrom" value="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2" id="txDateToDiv" style="@(isCustom ? "" : "display:none;")">
+                <label class="form-label">To Date</label>
+                <input type="date" name="dateTo" id="txDateTo" value="@(Model.DateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <a asp-action="TransactionHistory" class="btn btn-outline-secondary w-100">Reset</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Transaction History Table -->
+<div class="card">
+    <div class="card-header bg-royal text-white d-flex flex-wrap justify-content-between align-items-center py-3">
+        <div>
+            <h5 class="mb-0 text-white fw-bold"><i class="bi bi-list-ul me-2"></i>All Transactions</h5>
+            <small class="text-white-50">Complete ledger of payments, charges, discounts, and purchases.</small>
+        </div>
+        <span class="badge bg-light text-dark fs-6">@Model.History.Count Record(s)</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Student</th>
+                        <th>Class / Section</th>
+                        <th>Description</th>
+                        <th>Method / Type</th>
+                        <th>Ref #</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Balance Due</th>
+                        <th>Status</th>
+                        <th>By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.History.Any())
+                    {
+                        <tr>
+                            <td colspan="11" class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+                                No transactions found for the selected filters.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var tx in Model.History)
+                        {
+                            var catBadge = tx.Category switch
+                            {
+                                "PAYMENT" => "bg-success",
+                                "DISCOUNT" => "bg-primary",
+                                "PURCHASE" => "bg-info text-dark",
+                                _ => "bg-secondary"
+                            };
+                            var displayStatus = tx.Status;
+                            if (tx.Category is "CHARGE" or "PURCHASE" && tx.BalanceDue.HasValue)
+                            {
+                                displayStatus = tx.BalanceDue.Value <= 0m
+                                    ? "PAID"
+                                    : (tx.IsOverdue
+                                        ? "OVERDUE"
+                                        : (tx.BalanceDue.Value < tx.Amount ? "PARTIAL" : "UNPAID"));
+                            }
+                            var statusBadge = displayStatus switch
+                            {
+                                "PAID" or "COMPLETED" or "APPROVED" => "bg-success",
+                                "OVERDUE" => "bg-danger",
+                                "PARTIAL" => "bg-info text-dark",
+                                _ => "bg-warning text-dark"
+                            };
+                            <tr>
+                                <td class="text-nowrap">@tx.TransactionDate.ToString("dd MMM yyyy")</td>
+                                <td><span class="badge @catBadge">@tx.Category</span></td>
+                                <td>
+                                    <div class="fw-semibold">@tx.StudentName</div>
+                                    <small class="text-muted">@tx.AdmissionNo</small>
+                                </td>
+                                <td>@tx.ClassName / @tx.SectionName</td>
+                                <td>
+                                    <div>@tx.Title</div>
+                                    @if (!string.IsNullOrWhiteSpace(tx.Notes))
+                                    {
+                                        <small class="text-muted">@tx.Notes</small>
+                                    }
+                                </td>
+                                <td>@tx.MethodOrType.Replace("_", " ")</td>
+                                <td>@(string.IsNullOrWhiteSpace(tx.ReferenceNo) ? $"#{tx.ReferenceId}" : tx.ReferenceNo)</td>
+                                <td class="text-end fw-semibold">@tx.Amount.ToString("N2")</td>
+                                <td class="text-end">
+                                    @if (tx.BalanceDue.HasValue)
+                                    {
+                                        <span class="@(tx.BalanceDue.Value > 0 ? "text-danger fw-semibold" : "text-muted")">@tx.BalanceDue.Value.ToString("N2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td><span class="badge @statusBadge">@displayStatus</span></td>
+                                <td>@tx.RecordedBy</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            function submitForm() {
+                $('#txFilterForm').submit();
+            }
+
+            $('.auto-filter').on('change', submitForm);
+
+            $('#txClassDropdown').on('change', function () {
+                $('#txSectionDropdown').val('');
+                $('#txSectionDropdown').find('option:not(:first)').remove();
+                submitForm();
+            });
+
+            var searchTimer;
+            $('#txSearchInput').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(submitForm, 550);
+            });
+
+            function syncDateFields(shouldSubmit) {
+                var mode = $('#txDateRange').val();
+                $('#txDayDiv').toggle(mode === 'day');
+                $('#txMonthDiv').toggle(mode === 'month');
+                $('#txDateFromDiv, #txDateToDiv').toggle(mode === 'custom');
+
+                if (mode !== 'day') $('#txSpecificDate').val('');
+                if (mode !== 'month') $('#txMonthInput').val('');
+                if (mode !== 'custom') { $('#txDateFrom').val(''); $('#txDateTo').val(''); }
+
+                if (mode === 'month' && !$('#txMonthInput').val()) {
+                    var now = new Date();
+                    $('#txMonthInput').val(now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+                }
+
+                if (shouldSubmit && (mode === '' || mode === 'today' || mode === 'year' || mode === 'month')) {
+                    submitForm();
+                }
+            }
+
+            $('#txDateRange').on('change', function () {
+                syncDateFields(true);
+            });
+
+            $('#txSpecificDate, #txMonthInput').on('change', submitForm);
+            $('#txDateFrom, #txDateTo').on('change', function () {
+                if ($('#txDateFrom').val() || $('#txDateTo').val()) {
+                    submitForm();
+                }
+            });
+        });
+    </script>
+}

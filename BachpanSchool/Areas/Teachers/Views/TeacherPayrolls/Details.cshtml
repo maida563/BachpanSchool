@@ -1,0 +1,346 @@
+@model BachpanSchool.Models.TeacherPayroll
+
+@{
+    ViewData["Title"] = "Payroll Details";
+
+    var teacherName = Model.Teacher?.TeacherName ?? "Not available";
+    var monthName = Model.SalaryMonth.ToString("MMMM");
+    var year = Model.SalaryMonth.Year;
+    var isPaid = string.Equals(Model.Status, "PAID", StringComparison.OrdinalIgnoreCase);
+}
+
+<style>
+    .payroll-page {
+        background: #F3F5F8;
+        min-height: 100vh;
+        padding: 28px;
+        color: #263449;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .payroll-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .payroll-sidebar {
+        background: #1F3657;
+        color: white;
+        border-radius: 14px;
+        padding: 22px 16px;
+        min-height: 570px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 8px 22px;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+        margin-bottom: 25px;
+    }
+
+    .brand-icon {
+        width: 43px;
+        height: 43px;
+        border-radius: 11px;
+        background: #E5252A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .brand-name { font-size: 17px; font-weight: 750; margin: 0; }
+    .brand-subtitle { font-size: 11px; color: #C4D0E0; margin-top: 3px; }
+    .sidebar-label {
+        color: #AEBED2;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 0 12px;
+        margin-bottom: 12px;
+    }
+
+    .payroll-nav {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 13px 12px;
+        margin-bottom: 7px;
+        color: #E0E8F2;
+        text-decoration: none;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 600;
+        transition: .2s;
+    }
+    .payroll-nav i { font-size: 18px; width: 22px; text-align: center; }
+    .payroll-nav:hover { background: rgba(255,255,255,.10); color: white; }
+    .payroll-nav.active { background: #E5252A; color: white; }
+    .payroll-content { min-width: 0; }
+
+    .page-heading { margin-bottom: 23px; }
+    .page-heading h2 {
+        font-size: 26px;
+        font-weight: 750;
+        color: #1F3657;
+        margin-bottom: 6px;
+    }
+    .page-heading p { color: #778397; font-size: 14px; margin: 0; }
+
+    .details-card {
+        background: white;
+        border: 1px solid #E8ECF2;
+        border-radius: 13px;
+        overflow: hidden;
+        box-shadow: 0 3px 12px rgba(31,54,87,.05);
+    }
+
+    .details-card-header {
+        padding: 22px 24px;
+        border-bottom: 1px solid #EDF0F4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .details-card-header h4 {
+        color: #1F3657;
+        font-size: 19px;
+        font-weight: 750;
+        margin: 0 0 5px;
+    }
+    .details-card-header p { color: #8792A2; font-size: 13px; margin: 0; }
+
+    .details-body { padding: 22px 24px; }
+    .details-section-title {
+        color: #1F3657;
+        font-size: 13px;
+        font-weight: 750;
+        margin: 2px 0 13px;
+        padding-bottom: 9px;
+        border-bottom: 1px solid #EDF0F4;
+    }
+    .detail-item {
+        height: 100%;
+        background: #F7F8FA;
+        border: 1px solid #E9EDF2;
+        border-radius: 10px;
+        padding: 15px;
+        min-height: 83px;
+    }
+    .detail-label {
+        color: #8792A1;
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: .35px;
+    }
+    .detail-value {
+        color: #263449;
+        font-size: 15px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 20px;
+        padding: 6px 11px;
+        font-size: 11px;
+        font-weight: 750;
+    }
+    .status-paid { background: #E8F6EE; color: #16834A; }
+    .status-unpaid { background: #FDECEC; color: #C62828; }
+    .bonus-value { color: #16834A; }
+    .penalty-value { color: #C62828; }
+
+    .salary-total {
+        background: #EEF3FA;
+        border-color: #DCE5F1;
+    }
+    .salary-total .detail-value { color: #1F3657; font-size: 21px; }
+
+    .details-actions {
+        padding: 18px 24px;
+        border-top: 1px solid #EDF0F4;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .btn-back-details {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 16px;
+        border: 1px solid #DDE3EB;
+        border-radius: 8px;
+        background: white;
+        color: #1F3657;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 700;
+    }
+    .btn-back-details:hover { background: #F3F5F8; color: #1F3657; }
+
+    .alert { border-radius: 9px; font-size: 14px; }
+
+    @@media(max-width: 1200px) {
+        .payroll-layout { grid-template-columns: 210px minmax(0, 1fr); }
+    }
+    @@media(max-width: 850px) {
+        .payroll-layout { grid-template-columns: 1fr; }
+        .payroll-sidebar { min-height: auto; }
+        .payroll-nav { display: inline-flex; margin: 3px; }
+    }
+    @@media(max-width: 600px) {
+        .payroll-page { padding: 15px 9px; }
+        .page-heading h2 { font-size: 22px; }
+        .details-card-header, .details-body, .details-actions {
+            padding-left: 15px;
+            padding-right: 15px;
+        }
+    }
+</style>
+
+<div class="payroll-page">
+    <div class="payroll-layout">
+
+        <main class="payroll-content">
+            <div class="page-heading">
+                <h2>Teacher Payroll</h2>
+                <p>View salary calculations and payment information for the selected teacher.</p>
+            </div>
+
+            <section class="details-card">
+                <div class="details-card-header">
+                    <div>
+                        <h4>Payroll Details</h4>
+                        <p>Salary record for @teacherName · @monthName @year</p>
+                    </div>
+                    <span class="status-pill @(isPaid ? "status-paid" : "status-unpaid")">
+                        <i class="bi @(isPaid ? "bi-check-circle-fill" : "bi-exclamation-circle-fill")"></i>
+                        @(isPaid ? "Paid" : "Unpaid")
+                    </span>
+                </div>
+
+                <div class="details-body">
+                    <div class="details-section-title">TEACHER AND PAYROLL INFORMATION</div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-lg-6 col-md-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Teacher Name</div>
+                                <div class="detail-value">@teacherName</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-3 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Salary Month</div>
+                                <div class="detail-value">@monthName</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-3 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Year</div>
+                                <div class="detail-value">@year</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="details-section-title">SALARY BREAKDOWN</div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-lg-3 col-md-6 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Basic Salary</div>
+                                <div class="detail-value">Rs. @Model.BaseSalary.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Bonus</div>
+                                <div class="detail-value bonus-value">+ Rs. @Model.BonusAmount.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Penalty</div>
+                                <div class="detail-value penalty-value">- Rs. @Model.PenaltyAmount.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 col-6">
+                            <div class="detail-item salary-total">
+                                <div class="detail-label">Net Salary</div>
+                                <div class="detail-value">Rs. @Model.NetSalary.ToString("N2")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="details-section-title">PAYMENT INFORMATION</div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Payment Status</div>
+                                <div class="detail-value">
+                                    <span class="status-pill @(isPaid ? "status-paid" : "status-unpaid")">
+                                        @(isPaid ? "Paid" : "Unpaid")
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Paid Date</div>
+                                <div class="detail-value">
+                                    @(Model.PaidDate.HasValue ? Model.PaidDate.Value.ToString("dd MMM yyyy") : "Not paid yet")
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="details-section-title">ATTENDANCE SUMMARY</div>
+                    <div class="row g-3">
+                        <div class="col-lg-3 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Working Days</div>
+                                <div class="detail-value">@Model.WorkingDays</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Present Days</div>
+                                <div class="detail-value">@Model.PresentDays</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Leave Days</div>
+                                <div class="detail-value">@Model.LeaveDays</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-6">
+                            <div class="detail-item">
+                                <div class="detail-label">Attendance</div>
+                                <div class="detail-value">@Model.AttendancePercentage.ToString("N2")%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="details-actions">
+                    <a asp-action="Index"
+                       asp-route-salaryMonth="@Model.SalaryMonth.ToString("yyyy-MM")"
+                       class="btn-back-details">
+                        <i class="bi bi-arrow-left me-2"></i>Back to Payroll
+                    </a>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>

@@ -1,0 +1,55 @@
+@model BachpanSchool.Models.AcademicYear
+
+@{
+    ViewData["Title"] = "Create Academic Year";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Add Academic Year</h2>
+        <p class="text-muted mb-0">Create a new academic session. Marking it as Current will automatically unmark other sessions.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Academic Years</a>
+</div>
+
+<div class="card border-0 shadow-sm col-md-7">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="YearName" class="form-label">Academic Year Name</label>
+                <input asp-for="YearName" class="form-control" maxlength="20" placeholder="e.g. 2026-2027" />
+                <span asp-validation-for="YearName" class="text-danger"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="StartDate" class="form-label">Start Date</label>
+                    <input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="EndDate" class="form-label">End Date</label>
+                    <input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                    <span asp-validation-for="EndDate" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-check form-switch mb-4">
+                <input asp-for="IsCurrent" class="form-check-input" />
+                <label asp-for="IsCurrent" class="form-check-label fw-semibold">Set as Current Active Academic Year</label>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save Academic Year</button>
+                <a asp-action="Index" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

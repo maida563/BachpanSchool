@@ -1,0 +1,147 @@
+@model BachpanSchool.Areas.Students.Controllers.NotificationsViewModel
+@{
+    ViewData["Title"] = "WhatsApp Notifications";
+    var withNumber = Model.Rows.Count(r => r.InternationalNumber != null);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="bi bi-whatsapp text-success me-1"></i> WhatsApp Notifications</h4>
+        <div class="text-muted small">Daily attendance, exam / test result (when uploaded, otherwise null) and monthly fee (when generated), sent to each student's WhatsApp number. Messages go out only when you click <strong>Send Notification</strong>.</div>
+    </div>
+    <span class="badge @(Model.ApiConfigured ? "bg-success" : "bg-secondary")">@(Model.ApiConfigured ? "WhatsApp API connected" : "Click-to-chat mode")</span>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@TempData["ErrorMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (!Model.ApiConfigured && !Model.SentLinks.Any())
+{
+    <div class="alert alert-info small py-2">
+        <i class="bi bi-info-circle me-1"></i> The WhatsApp Business API is not set up in <code>appsettings.json</code>, so after you click Send Notification each message gets an <strong>Open WhatsApp</strong> button that opens the chat with the message already typed.
+    </div>
+}
+
+@if (Model.SentLinks.Any())
+{
+    <div class="card border-success mb-4">
+        <div class="card-header bg-success text-white fw-semibold"><i class="bi bi-send-check me-1"></i> @Model.Info</div>
+        <div class="list-group list-group-flush">
+            @foreach (var r in Model.SentLinks)
+            {
+                <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" id="link-@r.StudentId">
+                    <div>
+                        <div class="fw-semibold">@r.StudentName <small class="text-muted">@r.ClassSection · @r.WhatsappNumber</small></div>
+                        <small class="text-muted" style="white-space:pre-line">@r.Message</small>
+                    </div>
+                    <a href="@BachpanSchool.Services.WhatsAppSender.ClickToChatLink(r.InternationalNumber!, r.Message)" target="_blank" rel="noopener"
+                       class="btn btn-success btn-sm wa-open" data-student="@r.StudentId"><i class="bi bi-whatsapp me-1"></i>Open WhatsApp</a>
+                </div>
+            }
+        </div>
+    </div>
+    <form id="markSentForm" asp-action="MarkSent" method="post" class="d-none">@Html.AntiForgeryToken()</form>
+}
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+    <div class="col-md-3">
+        <label class="form-label small fw-bold">Date</label>
+        <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control form-control-sm" onchange="this.form.submit()" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small fw-bold">Class</label>
+        <select name="classId" asp-items="Model.Classes" class="form-select form-select-sm" onchange="this.form.sectionId.value='';this.form.submit()"><option value="">All classes</option></select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small fw-bold">Section</label>
+        <select name="sectionId" asp-items="Model.Sections" class="form-select form-select-sm" onchange="this.form.submit()" disabled="@(Model.ClassId == null)"><option value="">All sections</option></select>
+    </div>
+    <div class="col-md-3 text-md-end small text-muted">Session: <strong>@(Model.YearName ?? "-")</strong> · @Model.Rows.Count student(s), @withNumber with a WhatsApp number</div>
+</form>
+
+<form asp-action="Send" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="classId" value="@Model.ClassId" />
+    <input type="hidden" name="sectionId" value="@Model.SectionId" />
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="checkAll" checked />
+                <label class="form-check-label fw-semibold" for="checkAll">Select all students with a WhatsApp number</label>
+            </div>
+            <button type="submit" class="btn btn-success" @(withNumber == 0 ? "disabled" : "")
+                    onclick="return confirm('Send the WhatsApp notification to the selected students?');">
+                <i class="bi bi-whatsapp me-1"></i> Send Notification
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th style="width:36px"></th><th>Student</th><th>WhatsApp</th><th>Attendance</th><th>Exam / Test Result</th><th>Monthly Fee</th><th>Today</th></tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Rows.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">No active students for these filters.</td></tr>
+                    }
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                @if (r.InternationalNumber != null)
+                                {
+                                    <input class="form-check-input stu-check" type="checkbox" name="studentIds" value="@r.StudentId" checked />
+                                }
+                            </td>
+                            <td><div class="fw-semibold">@r.StudentName</div><small class="text-muted">@r.AdmissionNo · @r.ClassSection</small></td>
+                            <td class="text-nowrap">
+                                @if (r.InternationalNumber != null)
+                                {
+                                    <span>@r.WhatsappNumber</span>
+                                    @if (r.UsesGuardianNumber) { <small class="d-block text-muted">guardian's number</small> }
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">No number</span>
+                                }
+                            </td>
+                            <td><span class="badge @(r.Attendance switch { "Present" => "bg-success", "Absent" => "bg-danger", "Leave" => "bg-info text-dark", _ => "bg-light text-dark border" })">@r.Attendance</span></td>
+                            <td class="small">@r.Result</td>
+                            <td class="small">@r.Fee</td>
+                            <td>
+                                @if (r.LastStatusToday != null)
+                                {
+                                    <span class="badge @(r.LastStatusToday == "SENT" ? "bg-success" : r.LastStatusToday == "FAILED" ? "bg-danger" : "bg-secondary")">@r.LastStatusToday</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.getElementById('checkAll')?.addEventListener('change', function () {
+            document.querySelectorAll('.stu-check').forEach(c => c.checked = this.checked);
+        });
+        // click-to-chat: record that the message was opened in WhatsApp
+        document.querySelectorAll('.wa-open').forEach(a => a.addEventListener('click', function () {
+            const f = document.getElementById('markSentForm');
+            const body = new URLSearchParams({ studentId: this.dataset.student, date: '@Model.Date.ToString("yyyy-MM-dd")',
+                __RequestVerificationToken: f.querySelector('input[name=__RequestVerificationToken]').value });
+            fetch('@Url.Action("MarkSent")', { method: 'POST', body });
+            this.classList.replace('btn-success', 'btn-outline-success');
+            this.innerHTML = '<i class="bi bi-check2 me-1"></i>Opened';
+        }));
+    </script>
+}

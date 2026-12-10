@@ -1,0 +1,45 @@
+@model List<BudgetCategory>
+@{
+    ViewData["Title"] = "Budget Categories";
+    var stats = ViewBag.Stats as Dictionary<int, (int BudgetCount, int ExpenseCount, decimal Spent)>
+                ?? new Dictionary<int, (int, int, decimal)>();
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Budget Categories</h2>
+        <p class="text-muted">Heads of spending used by budgets and expenses (Salary, Books, Stationery, Uniform, Co-curricular...).</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Add Category</a>
+</div>
+
+<partial name="_Alerts" />
+
+<div class="card border-0 shadow-sm col-xl-9">
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Category</th><th class="text-center">Budgets</th><th class="text-center">Expenses</th><th class="text-end">Total Spent (all years)</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">No categories yet.</td></tr>
+                }
+                @foreach (var c in Model)
+                {
+                    var s = stats.TryGetValue(c.BudgetCategoryId, out var v) ? v : (0, 0, 0m);
+                    <tr>
+                        <td class="fw-semibold">@BudgetText.Pretty(c.CategoryName) <span class="text-muted small ms-1">@c.CategoryName</span></td>
+                        <td class="text-center">@s.Item1</td>
+                        <td class="text-center">@s.Item2</td>
+                        <td class="text-end amount">Rs. @s.Item3.ToString("N0")</td>
+                        <td class="text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@c.BudgetCategoryId" class="btn btn-sm btn-warning">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@c.BudgetCategoryId" class="btn btn-sm btn-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

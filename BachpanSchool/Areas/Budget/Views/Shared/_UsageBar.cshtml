@@ -1,0 +1,28 @@
+@* Allocated vs spent. Model = decimal[] { allocated, spent } *@
+@model decimal[]
+@{
+    var allocated = Model[0];
+    var spent = Model[1];
+    var pct = allocated > 0 ? spent * 100m / allocated : (spent > 0 ? 100m : 0m);
+    var width = Math.Min(100m, pct);
+    var noBudget = allocated == 0 && spent > 0;
+    var css = noBudget || pct > 100 ? "over" : pct >= 85 ? "warn" : "";
+}
+<div class="usage" title="Spent Rs. @spent.ToString("N0") of Rs. @allocated.ToString("N0")">
+    <div class="usage-track"><div class="usage-fill @css" style="width:@width.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+    <div class="usage-meta">
+        <span>@(noBudget ? "No budget allocated" : pct.ToString("0.#") + "% used")</span>
+        @if (noBudget)
+        {
+            <span class="text-danger fw-semibold"><i class="bi bi-exclamation-octagon"></i> Unbudgeted</span>
+        }
+        else if (pct > 100)
+        {
+            <span class="text-danger fw-semibold"><i class="bi bi-exclamation-octagon"></i> Over budget</span>
+        }
+        else if (pct >= 85)
+        {
+            <span class="fw-semibold" style="color:var(--status-warn)"><i class="bi bi-exclamation-triangle"></i> Nearly used</span>
+        }
+    </div>
+</div>

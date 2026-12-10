@@ -1,0 +1,226 @@
+@model BachpanSchool.Models.FeeChallanViewModel
+
+@{
+    ViewData["Title"] = $"Fee Challan - {Model.ChallanNo}";
+}
+
+@section Styles {
+    <style>
+        .challan-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .challan-copy {
+            background: #ffffff;
+            border: 2px solid #0B2545;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .challan-head {
+            background: #0B2545;
+            color: #ffffff;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid #9B1B24;
+        }
+
+        .challan-copy-tag {
+            background: #9B1B24;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        .challan-body {
+            padding: 16px 18px;
+        }
+
+        .challan-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 12px;
+            font-size: 13px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .challan-total-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+
+        @@media (max-width: 992px) {
+            .challan-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media print {
+            header, .module-sidebar, .bachpan-footer, .no-print {
+                display: none !important;
+            }
+
+            .module-layout {
+                display: block !important;
+            }
+
+            .module-content {
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+
+            .challan-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 14px !important;
+            }
+
+            .challan-copy {
+                break-inside: avoid;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+    <div>
+        <h2 class="mb-1">Student Fee Challan</h2>
+        <p class="text-muted mb-0">Printable school fee voucher with optional after-due-date extra charge.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-danger" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> Print Challan
+        </button>
+        <a asp-action="Index" asp-route-studentId="@Model.StudentId" class="btn btn-outline-secondary">Back to Charges</a>
+    </div>
+</div>
+
+<!-- Optional Late Fee / Extra Charge Adjuster (non-printing) -->
+@if (Model.LateFeeAlreadyIncluded)
+{
+    <div class="alert alert-info mb-4 no-print">
+        <i class="bi bi-info-circle me-1"></i>
+        The late fee extra charge is <strong>already included</strong> in the monthly fee line item below, so no duplicate late fee is added separately on this challan.
+    </div>
+}
+else
+{
+    <form asp-action="Challan" method="get" class="card mb-4 no-print">
+        <div class="card-body row g-3 align-items-end">
+            <input type="hidden" name="studentId" value="@Model.StudentId" />
+            @if (Model.FocusChargeId.HasValue)
+            {
+                <input type="hidden" name="chargeId" value="@Model.FocusChargeId.Value" />
+            }
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">After-Due-Date Extra Charge (Optional)</label>
+                <input type="number" name="extraCharge" min="0" step="0.01"
+                       value="@Model.OptionalExtraCharge.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                       class="form-control" placeholder="0.00 (Optional)" />
+                <div class="form-text">Leave 0 to omit late fee extra charge from the printed challan.</div>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Update Challan</button>
+                <a asp-action="Challan" asp-route-studentId="@Model.StudentId" asp-route-chargeId="@Model.FocusChargeId" asp-route-extraCharge="0" class="btn btn-outline-secondary">No Extra Charge</a>
+            </div>
+        </div>
+    </form>
+}
+
+<div class="challan-grid">
+    @foreach (var copyLabel in new[] { "SCHOOL / BANK COPY", "STUDENT / PARENT COPY" })
+    {
+        <div class="challan-copy shadow-sm">
+            <div class="challan-head">
+                <div>
+                    <div class="fw-bold fs-5">Bachpan School</div>
+                    <div class="small text-white-50">Fee Payment Challan (@Model.YearName)</div>
+                </div>
+                <span class="challan-copy-tag">@copyLabel</span>
+            </div>
+
+            <div class="challan-body">
+                <div class="challan-meta">
+                    <div><strong>Challan #:</strong> @Model.ChallanNo</div>
+                    <div><strong>Issue Date:</strong> @Model.IssueDate.ToString("dd MMM yyyy")</div>
+                    <div><strong>Student:</strong> @Model.StudentName</div>
+                    <div><strong>Father Name:</strong> @Model.FatherName</div>
+                    <div><strong>Admission #:</strong> @Model.AdmissionNo</div>
+                    <div><strong>Roll #:</strong> @Model.RollNo</div>
+                    <div><strong>Class / Sec:</strong> @Model.ClassName / @Model.SectionName</div>
+                    <div><strong>Due Date:</strong> <span class="text-danger fw-bold">@(Model.DueDate?.ToString("dd MMM yyyy") ?? "-")</span></div>
+                </div>
+
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Particulars</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-end">Disc.</th>
+                            <th class="text-end">Paid</th>
+                            <th class="text-end">Payable</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">No charges found for this challan.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var line in Model.Items)
+                            {
+                                <tr>
+                                    <td>@line.Description</td>
+                                    <td class="text-end">@line.GrossAmount.ToString("N2")</td>
+                                    <td class="text-end">@line.DiscountAmount.ToString("N2")</td>
+                                    <td class="text-end">@line.PaidAmount.ToString("N2")</td>
+                                    <td class="text-end fw-semibold">@line.BalanceDue.ToString("N2")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+
+                <div class="challan-total-box">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">Payable Within Due Date:</span>
+                        <strong class="fs-5 text-dark">Rs. @Model.TotalWithinDueDate.ToString("N2")</strong>
+                    </div>
+
+                    @if (Model.IncludeExtraCharge)
+                    {
+                        <hr class="my-2" />
+                        <div class="d-flex justify-content-between align-items-center text-danger small">
+                            <span>Late Fee Extra Charge (After Due Date):</span>
+                            <strong>+ Rs. @Model.OptionalExtraCharge.ToString("N2")</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <span class="fw-bold text-danger">Payable After Due Date:</span>
+                            <strong class="fs-5 text-danger">Rs. @Model.TotalAfterDueDate.ToString("N2")</strong>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex justify-content-between text-muted small mt-4 pt-2 border-top">
+                    <span>Cashier / Stamp: _______________</span>
+                    <span>Depositor Sign: _______________</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>

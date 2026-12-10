@@ -1,0 +1,187 @@
+@model BachpanSchool.Models.CreateStudentViewModel
+
+<h5 class="mt-3 mb-2">Student Information</h5>
+<hr />
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.AdmissionNo" class="control-label">Admission No</label>
+        <input asp-for="student.AdmissionNo" class="form-control" />
+        <span asp-validation-for="student.AdmissionNo" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.RollNo" class="control-label">Roll No</label>
+        <input asp-for="student.RollNo" class="form-control" />
+        <span asp-validation-for="student.RollNo" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.StudentName" class="control-label">Student Name</label>
+        <input asp-for="student.StudentName" class="form-control" />
+        <span asp-validation-for="student.StudentName" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.FatherName" class="control-label">Father Name</label>
+        <input asp-for="student.FatherName" class="form-control" />
+        <span asp-validation-for="student.FatherName" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.DateOfBirth" class="control-label">Date of Birth</label>
+        <input asp-for="student.DateOfBirth" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+        <span asp-validation-for="student.DateOfBirth" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.CnicBform" class="control-label">CNIC / B-Form</label>
+        <input asp-for="student.CnicBform" placeholder="XXXXX-XXXXXXX-X" class="form-control" />
+        <span asp-validation-for="student.CnicBform" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.Gender" class="control-label d-block">Gender</label>
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" asp-for="student.Gender" value="Male" id="genderMale" />
+            <label class="form-check-label" for="genderMale">Male</label>
+        </div>
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" asp-for="student.Gender" value="Female" id="genderFemale" />
+            <label class="form-check-label" for="genderFemale">Female</label>
+        </div>
+        <span asp-validation-for="student.Gender" class="text-danger d-block"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.CurrentStatus" class="control-label">Current Status</label>
+        <select asp-for="student.CurrentStatus" class="form-select">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="DROPPED">DROPPED</option>
+            <option value="LEFT">LEFT</option>
+            <option value="GRADUATED">GRADUATED</option>
+        </select>
+        <span asp-validation-for="student.CurrentStatus" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.Phone" class="control-label">Phone</label>
+        <input asp-for="student.Phone" placeholder="03XXXXXXXXX" class="form-control" />
+        <span asp-validation-for="student.Phone" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="student.WhatsappNumber" class="control-label">WhatsApp Number</label>
+        <input asp-for="student.WhatsappNumber" placeholder="03XXXXXXXXX" class="form-control" />
+        <span asp-validation-for="student.WhatsappNumber" class="text-danger"></span>
+    </div>
+
+    <div class="col-12 mb-3">
+        <label asp-for="student.Address" class="control-label">Address</label>
+        <input asp-for="student.Address" class="form-control" />
+        <span asp-validation-for="student.Address" class="text-danger"></span>
+    </div>
+</div>
+
+<h5 class="mt-3 mb-2">Guardian Information</h5>
+<hr />
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="guardian.GuardianName" class="control-label">Guardian Name</label>
+        <input asp-for="guardian.GuardianName" class="form-control" />
+        <span asp-validation-for="guardian.GuardianName" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="studentGuardian.Relationship" class="control-label">Relationship</label>
+        <input asp-for="studentGuardian.Relationship" class="form-control" />
+        <span asp-validation-for="studentGuardian.Relationship" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="guardian.Cnic" class="control-label">Guardian CNIC</label>
+        <input asp-for="guardian.Cnic" placeholder="XXXXX-XXXXXXX-X" class="form-control" />
+        <span asp-validation-for="guardian.Cnic" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="guardian.Phone" class="control-label">Guardian Phone</label>
+        <input asp-for="guardian.Phone" placeholder="03XXXXXXXXX" class="form-control" />
+        <span asp-validation-for="guardian.Phone" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="guardian.WhatsappNumber" class="control-label">Guardian WhatsApp Number</label>
+        <input asp-for="guardian.WhatsappNumber" placeholder="03XXXXXXXXX" class="form-control" />
+        <span asp-validation-for="guardian.WhatsappNumber" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="guardian.Address" class="control-label">Guardian Address</label>
+        <input asp-for="guardian.Address" class="form-control" />
+        <span asp-validation-for="guardian.Address" class="text-danger"></span>
+    </div>
+</div>
+
+<h5 class="mt-3 mb-2">Enrollment &amp; Fee Details</h5>
+<hr />
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="studentEnrollment.EnrollmentDate" class="control-label">Enrollment Date</label>
+        <input asp-for="studentEnrollment.EnrollmentDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+        <span asp-validation-for="studentEnrollment.EnrollmentDate" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="academicYear.AcademicYearId" class="control-label">Academic Year</label>
+        <select asp-for="academicYear.AcademicYearId"
+                asp-items="Model.AcademicYears"
+                class="form-select" id="academicYearDropdown">
+            <option value="">-- Select Academic Year --</option>
+        </select>
+        <span asp-validation-for="academicYear.AcademicYearId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="Class.ClassId" class="control-label">Class</label>
+        <select asp-for="Class.ClassId"
+                asp-items="Model.Classes"
+                class="form-select" id="classDropdown">
+            <option value="">-- Select Class --</option>
+        </select>
+        <span asp-validation-for="Class.ClassId" class="text-danger"></span>
+    </div>
+
+    @{
+        var hasSections = Model.Section != null && Model.Section.Any();
+    }
+    <div class="col-md-6 mb-3" id="sectionDiv" style="@(hasSections ? "" : "display:none;")">
+        <label asp-for="section.SectionId" class="control-label">
+            Section <span class="text-danger" id="sectionRequiredBadge" style="@(hasSections ? "" : "display:none;")">* (Required)</span>
+        </label>
+        <select asp-for="section.SectionId"
+                asp-items="Model.Section"
+                class="form-select" id="sectionDropdown"
+                data-val="false">
+            <option value="">-- Select Section --</option>
+        </select>
+        <span asp-validation-for="section.SectionId" class="text-danger"></span>
+    </div>
+
+    <div class="col-12 mb-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 alert alert-info py-2 mb-0" id="feeStructureHint">
+            <span>Select Academic Year and Class to pre-populate the default Fee Structure.</span>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="feeStructure.MonthlyFee" class="control-label">Monthly Fee</label>
+        <input asp-for="feeStructure.MonthlyFee" type="number" min="0" step="0.01" class="form-control" />
+        <span asp-validation-for="feeStructure.MonthlyFee" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="feeStructure.AnnualFund" class="control-label">Annual Fund</label>
+        <input asp-for="feeStructure.AnnualFund" type="number" min="0" step="0.01" class="form-control" />
+        <span asp-validation-for="feeStructure.AnnualFund" class="text-danger"></span>
+    </div>
+</div>

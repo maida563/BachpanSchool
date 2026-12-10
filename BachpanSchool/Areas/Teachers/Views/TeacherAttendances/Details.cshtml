@@ -1,0 +1,476 @@
+
+@model BachpanSchool.Models.TeacherAttendance
+
+@{
+    ViewData["Title"] = "Teacher Attendance Details";
+}
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- Teacher Module Sidebar -->
+
+        <!-- Main Content -->
+        <main class="teacher-content">
+
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+                    <h2 class="fw-bold mb-1">Attendance Details</h2>
+                    <p class="text-muted mb-0">
+                        View complete information about this teacher's attendance record.
+                    </p>
+                </div>
+
+                <a asp-action="Index"
+                   asp-route-date="@Model.AttendanceDate.ToString("yyyy-MM-dd")"
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Attendance
+                </a>
+
+            </div>
+
+            <!-- Attendance Overview -->
+            <div class="attendance-overview mb-4">
+
+                <div class="overview-icon">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+
+                <div>
+                    <h5 class="fw-bold mb-1">Attendance Record</h5>
+                    <p class="mb-0">
+                        Detailed attendance information for
+                        @Model.AttendanceDate.ToString("dd MMMM yyyy")
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Attendance Details Card -->
+            <div class="assignment-panel">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <h5 class="fw-bold mb-1">
+                            <i class="bi bi-person-badge me-2"></i>
+                            Teacher Information
+                        </h5>
+
+                        <p class="text-muted mb-0">
+                            Complete details of the selected attendance record.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="row g-4">
+
+                        <!-- Teacher Name -->
+                        <div class="col-md-6">
+
+                            <label class="detail-label">Teacher Name</label>
+
+                            <div class="detail-value">
+                                <i class="bi bi-person me-2 text-muted"></i>
+                                @(Model.Teacher?.TeacherName ?? "N/A")
+                            </div>
+
+                        </div>
+
+                        <!-- Teacher Code -->
+                        <div class="col-md-6">
+
+                            <label class="detail-label">Teacher Code</label>
+
+                            <div class="detail-value">
+                                <i class="bi bi-upc-scan me-2 text-muted"></i>
+                                @(Model.Teacher?.TeacherCode ?? "N/A")
+                            </div>
+
+                        </div>
+
+                        <!-- Attendance Date -->
+                        <div class="col-md-6">
+
+                            <label class="detail-label">Attendance Date</label>
+
+                            <div class="detail-value">
+                                <i class="bi bi-calendar3 me-2 text-muted"></i>
+                                @Model.AttendanceDate.ToString("dd MMMM yyyy")
+                            </div>
+
+                        </div>
+
+                        <!-- Attendance Status -->
+                        <div class="col-md-6">
+
+                            <label class="detail-label">Attendance Status</label>
+
+                            <div class="detail-value">
+
+                                @if (Model.Status == "PRESENT")
+                                {
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>
+                                        PRESENT
+                                    </span>
+                                }
+                                else if (Model.Status == "ABSENT")
+                                {
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-x-circle-fill me-1"></i>
+                                        ABSENT
+                                    </span>
+                                }
+                                else if (Model.Status == "LEAVE")
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-calendar-minus-fill me-1"></i>
+                                        LEAVE
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        @(Model.Status ?? "N/A")
+                                    </span>
+                                }
+
+                            </div>
+
+                        </div>
+
+                        <!-- Recorded By -->
+                        <div class="col-md-6">
+
+                            <label class="detail-label">Recorded By</label>
+
+                            <div class="detail-value">
+                                <i class="bi bi-person-check me-2 text-muted"></i>
+                                @(Model.RecordedByNavigation?.Username ?? "N/A")
+                            </div>
+
+                        </div>
+
+                        <!-- Recorded By ID -->
+                        <div class="col-md-6">
+
+                            <label class="detail-label">Recorded By ID</label>
+
+                            <div class="detail-value">
+                                @(Model.RecordedBy?.ToString() ?? "N/A")
+                            </div>
+
+                        </div>
+
+                        <!-- Remarks -->
+                        <div class="col-12">
+
+                            <label class="detail-label">Remarks</label>
+
+                            <div class="detail-value remarks-value">
+                                @(string.IsNullOrWhiteSpace(Model.Remarks)
+                                    ? "No remarks available."
+                                    : Model.Remarks)
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="details-actions mt-4">
+
+                <a asp-action="Edit"
+                   asp-route-id="@Model.AttendanceId"
+                   class="btn btn-primary px-4">
+
+                    <i class="bi bi-pencil-square me-1"></i>
+                    Edit Attendance
+
+                </a>
+
+                <a asp-action="Index"
+                   asp-route-date="@Model.AttendanceDate.ToString("yyyy-MM-dd")"
+                   class="btn btn-light border px-4">
+
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Attendance
+
+                </a>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<style>
+
+/* Main Layout */
+.teacher-page {
+    padding: 28px;
+    background: #f5f7fb;
+    min-height: 100vh;
+}
+
+.teacher-layout {
+    display: grid;
+    grid-template-columns: 245px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+/* Sidebar */
+.teacher-page .teacher-sidebar {
+    background: #1F3657;
+    border-radius: 18px;
+    padding: 24px 22px;
+    min-height: 570px;
+    display: flex;
+    flex-direction: column;
+}
+
+.teacher-brand {
+    padding-bottom: 25px;
+    border-bottom: 1px solid rgba(255,255,255,.15);
+    margin-bottom: 25px;
+}
+
+.teacher-brand small {
+    color: #b9c8dc;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+}
+
+.teacher-sidebar-label {
+    color: #9eafc6;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    margin-bottom: 13px;
+}
+
+.teacher-page .teacher-sidebar > a.teacher-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 70px;
+    padding: 12px 15px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    color: #d9e2ef;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .2s ease;
+}
+
+.teacher-page .teacher-sidebar > a.teacher-nav i {
+    font-size: 19px;
+}
+
+.teacher-page .teacher-sidebar > a.teacher-nav:hover,
+.teacher-page .teacher-sidebar > a.teacher-nav.active {
+    background: #E5252A;
+    color: #fff;
+}
+
+/* Main Content */
+.teacher-content {
+    min-width: 0;
+}
+
+.teacher-content h2 {
+    color: #1F3657;
+    font-size: 25px;
+}
+
+/* Overview */
+.attendance-overview {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 21px 24px;
+    background: #fff;
+    border-radius: 14px;
+    border-left: 4px solid #E5252A;
+    box-shadow: 0 4px 18px rgba(31,54,87,.06);
+}
+
+.overview-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: #eef2f8;
+    color: #1F3657;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.attendance-overview h5 {
+    color: #1F3657;
+}
+
+.attendance-overview p {
+    color: #77849a;
+    font-size: 13px;
+}
+
+/* Details Panel */
+.assignment-panel {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(31,54,87,.07);
+    overflow: hidden;
+}
+
+.panel-heading {
+    padding: 22px 26px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.panel-heading h5 {
+    color: #1F3657;
+}
+
+.panel-heading p {
+    font-size: 13px;
+}
+
+.panel-body {
+    padding: 26px;
+}
+
+/* Detail Fields */
+.detail-label {
+    display: block;
+    color: #77849a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 9px;
+}
+
+.detail-value {
+    color: #26374e;
+    font-size: 15px;
+    font-weight: 600;
+    background: #f7f9fc;
+    border: 1px solid #edf0f5;
+    border-radius: 9px;
+    padding: 13px 15px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+}
+
+.detail-value .badge {
+    font-size: 11px;
+    padding: 7px 11px;
+    letter-spacing: .4px;
+}
+
+.remarks-value {
+    font-weight: 400;
+    min-height: 75px;
+    white-space: pre-wrap;
+    align-items: flex-start;
+}
+
+/* Action Buttons */
+.details-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.details-actions .btn {
+    min-height: 43px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.details-actions .btn-primary {
+    background: #1F3657;
+    border-color: #1F3657;
+}
+
+.details-actions .btn-primary:hover {
+    background: #162943;
+    border-color: #162943;
+}
+
+/* Responsive */
+@@media (max-width: 850px) {
+
+    .teacher-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .teacher-page .teacher-sidebar {
+        min-height: auto;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        width: 50%;
+        min-height: 55px;
+        flex-direction: row;
+        align-items: center;
+    }
+
+}
+
+@@media (max-width: 600px) {
+
+    .teacher-page {
+        padding: 15px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        width: 100%;
+    }
+
+    .panel-heading,
+    .panel-body {
+        padding: 18px;
+    }
+
+    .teacher-content h2 {
+        font-size: 21px;
+    }
+
+    .details-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .details-actions .btn {
+        width: 100%;
+    }
+
+}
+
+</style>

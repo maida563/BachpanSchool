@@ -1,0 +1,53 @@
+@model BachpanSchool.Models.CreateStudentViewModel
+
+@{
+    ViewData["Title"] = "Edit Student";
+}
+
+<h1>Edit Student</h1>
+<hr />
+
+<div class="row">
+    <div class="col-md-10">
+        <form asp-controller="Students" asp-action="Edit" asp-route-id="@Model.student.StudentId" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <input type="hidden" asp-for="student.StudentId" />
+            <input type="hidden" asp-for="guardian.GuardianId" />
+            <input type="hidden" asp-for="studentEnrollment.EnrollmentId" />
+            <input type="hidden" asp-for="feeStructure.FeeStructureId" />
+
+            <partial name="_StudentFormFields" model="Model" />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="studentEnrollment.LeavingDate" class="control-label">Leaving Date (Optional)</label>
+                    <input asp-for="studentEnrollment.LeavingDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                    <span asp-validation-for="studentEnrollment.LeavingDate" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-group mt-3">
+                <input type="submit" value="Save" class="btn btn-primary" />
+                <a asp-action="Details" asp-route-id="@Model.student.StudentId" class="btn btn-info ms-2">Details</a>
+                <a asp-action="Index" class="btn btn-secondary ms-2">Back to List</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(function () {
+            initClassSectionCascade(
+                '@Url.Action("GetSections", "Students")',
+                '@(Model.section?.SectionId > 0 ? Model.section.SectionId.ToString() : "")'
+            );
+            initFeeStructureAutofill(
+                '@Url.Action("GetFeeStructure", "Students")',
+                false
+            );
+        });
+    </script>
+}

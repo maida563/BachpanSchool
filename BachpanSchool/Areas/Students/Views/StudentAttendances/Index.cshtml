@@ -1,0 +1,208 @@
+@model BachpanSchool.Models.StudentAttendanceIndexViewModel
+
+@{
+    ViewData["Title"] = "Student Attendance";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Student Attendance</h1>
+    <div>
+        <a asp-action="Mark"
+           asp-route-academicYearId="@Model.AcademicYearId"
+           asp-route-classId="@Model.ClassId"
+           asp-route-sectionId="@Model.SectionId"
+           asp-route-attendanceDate="@Model.AttendanceDate?.ToString("yyyy-MM-dd")"
+           class="btn btn-primary">Mark Class Attendance</a>
+        <a asp-action="Create" class="btn btn-outline-primary ms-2">Add Single Record</a>
+    </div>
+</div>
+
+<!-- ERROR MESSAGE -->
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
+<form asp-action="Index" method="get" id="attendanceFilterForm" class="card card-body mb-3">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label">Academic Year</label>
+            <select asp-for="AcademicYearId" asp-items="Model.AcademicYears" class="form-select auto-filter">
+                <option value="">-- All Years --</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Class</label>
+            <select asp-for="ClassId" asp-items="Model.Classes" class="form-select auto-filter" id="classDropdown">
+                <option value="">-- All Classes --</option>
+            </select>
+        </div>
+
+        @{
+            var hasSections = Model.Sections != null && Model.Sections.Any();
+        }
+        <div class="col-md-2" id="sectionDiv" style="@(hasSections ? "" : "display:none;")">
+            <label class="form-label">Section</label>
+            <select asp-for="SectionId" asp-items="Model.Sections" class="form-select auto-filter" id="sectionDropdown">
+                <option value="">-- All Sections --</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Date</label>
+            <input asp-for="AttendanceDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control auto-filter" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Start Date</label>
+            <input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control auto-filter" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">End Date</label>
+            <input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control auto-filter" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Month</label>
+            <input asp-for="AttendanceMonth" type="month" asp-format="{0:yyyy-MM}" class="form-control auto-filter" />
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Status</label>
+            <select asp-for="Status" asp-items="Model.Statuses" class="form-select auto-filter">
+                <option value="">-- All --</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label class="form-label">Search Student</label>
+            <input asp-for="Search" class="form-control search-auto-filter" placeholder="Name / Roll No / CNIC-B-Form" />
+        </div>
+
+        <div class="col-md-2 d-flex align-items-end">
+            <a asp-action="Index" class="btn btn-outline-secondary w-100">Reset</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.StartDate.HasValue || Model.EndDate.HasValue)
+{
+    <div class="alert alert-info py-2 mb-2">
+        <i class="bi bi-calendar-range me-1"></i>
+        Showing attendance from <strong>@(Model.StartDate?.ToString("dd MMM yyyy") ?? "the beginning")</strong>
+        to <strong>@(Model.EndDate?.ToString("dd MMM yyyy") ?? "today")</strong>.
+    </div>
+}
+
+<div class="row g-2 mb-3">
+    <div class="col-auto"><span class="badge bg-dark fs-6">Total: @Model.TotalCount</span></div>
+    <div class="col-auto"><span class="badge bg-success fs-6">Present: @Model.PresentCount</span></div>
+    <div class="col-auto"><span class="badge bg-danger fs-6">Absent: @Model.AbsentCount</span></div>
+    <div class="col-auto"><span class="badge bg-warning text-dark fs-6">Leave: @Model.LeaveCount</span></div>
+    <div class="col-auto"><span class="badge bg-primary fs-6">Attendance: @Model.AttendancePercent%</span></div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Date</th>
+                <th>Admission No</th>
+                <th>Roll No</th>
+                <th>Student Name</th>
+                <th>Academic Year</th>
+                <th>Class</th>
+                <th>Section</th>
+                <th>Status</th>
+                <th>Remarks</th>
+                <th>Recorded By</th>
+                <th>Recorded At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Records.Any())
+            {
+                <tr>
+                    <td colspan="12" class="text-center text-muted py-4">
+                        No attendance records found. Click <strong>Mark Class Attendance</strong> to mark attendance.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model.Records)
+                {
+                    var badgeClass = item.Attendance.Status switch
+                    {
+                        "PRESENT" => "bg-success",
+                        "ABSENT" => "bg-danger",
+                        "LEAVE" => "bg-warning text-dark",                      
+                        _ => "bg-secondary"
+                    };
+                    <tr>
+                        <td>@item.Attendance.AttendanceDate.ToString("yyyy-MM-dd")</td>
+                        <td>@item.Student.AdmissionNo</td>
+                        <td>@(!string.IsNullOrWhiteSpace(item.Enrollment.RollNo) ? item.Enrollment.RollNo : item.Student.RollNo)</td>
+                        <td>@item.Student.StudentName</td>
+                        <td>@item.YearName</td>
+                        <td>@item.ClassName</td>
+                        <td>@item.SectionName</td>
+                        <td><span class="badge @badgeClass">@item.Attendance.Status</span></td>
+                        <td>@(string.IsNullOrWhiteSpace(item.Attendance.Remarks) ? "-" : item.Attendance.Remarks)</td>
+                        <td>@item.RecordedByUsername</td>
+                        <td>@item.Attendance.RecordedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="text-nowrap">
+                            <div class="action-buttons">
+                                <a asp-action="Details" asp-route-id="@item.Attendance.AttendanceId" class="action-btn action-details" title="View Details">
+                                    <i class="bi bi-eye"></i>View
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@item.Attendance.AttendanceId" class="action-btn action-edit" title="Edit">
+                                    <i class="bi bi-pencil"></i>Edit
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Attendance.AttendanceId" class="action-btn action-delete" title="Delete">
+                                    <i class="bi bi-trash"></i>Delete
+                                </a>
+                            </div>
+                            
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('#classDropdown').on('change', function () {
+                $('#sectionDropdown').val('');
+                $('#sectionDropdown').find('option:not(:first)').remove();
+                $('#attendanceFilterForm').submit();
+            });
+
+            $('.auto-filter').not('#classDropdown').on('change', function () {
+                $('#attendanceFilterForm').submit();
+            });
+
+            var searchTimer;
+            $('.search-auto-filter').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function () { $('#attendanceFilterForm').submit(); }, 550);
+            });
+        });
+    </script>
+}

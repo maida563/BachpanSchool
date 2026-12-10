@@ -1,0 +1,581 @@
+@model BachpanSchool.Models.TeacherStatusHistory
+
+@using System
+@using System.Collections.Generic
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Change Teacher Status";
+
+    var teacherStatuses = ViewBag.TeacherStatuses
+        as Dictionary<long, string>
+        ?? new Dictionary<long, string>();
+}
+
+<style>
+    .teacher-page {
+        padding: 28px !important;
+        min-height: 100vh;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .teacher-sidebar {
+        width: 100%;
+        min-height: 570px;
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 10px 24px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .brand-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: rgba(255,255,255,.13);
+        color: white;
+        font-size: 22px;
+    }
+
+    .brand-name {
+        color: white;
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .brand-subtitle {
+        color: #C5D2E2;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    .sidebar-label {
+        color: #AABBD1;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        margin: 12px 14px 14px;
+    }
+
+    .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 88px;
+        box-sizing: border-box;
+        padding: 18px 16px;
+        margin: 0 0 12px;
+        color: #E0E8F2;
+        background: transparent;
+        border-radius: 13px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+    .teacher-nav i {
+        font-size: 21px;
+    }
+
+    .teacher-sidebar > a.teacher-nav:hover {
+        background: rgba(255,255,255,.10);
+        color: white;
+    }
+
+    .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: white;
+    }
+
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 23px;
+    }
+
+    .status-form-heading {
+        color: #263449;
+        font-size: 25px;
+        font-weight: 750;
+        margin: 0 0 6px;
+    }
+
+    .status-form-subtitle {
+        color: #8792A1;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .btn-back-teacher {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        min-height: 42px;
+        border-radius: 8px;
+        text-decoration: none !important;
+        font-size: 13px;
+        font-weight: 600;
+        background: #F0F2F5;
+        color: #526176 !important;
+        border: 1px solid #E1E6ED;
+    }
+
+    .status-form-card {
+        background: white;
+        border: 1px solid #EDF0F5;
+        border-radius: 15px;
+        padding: 27px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.05);
+    }
+
+    .form-section-title {
+        color: #1F3657;
+        font-size: 15px;
+        font-weight: 750;
+        margin-bottom: 18px;
+    }
+
+    .status-form-card .form-label {
+        color: #34445B;
+        font-size: 13px;
+        font-weight: 650;
+        margin-bottom: 7px;
+    }
+
+    .status-form-card .form-control,
+    .status-form-card .form-select {
+        border: 1px solid #DFE5ED;
+        border-radius: 8px;
+        padding: 11px 13px;
+        font-size: 13px;
+        color: #34445B;
+    }
+
+        .status-form-card .form-control:focus,
+        .status-form-card .form-select:focus {
+            border-color: #1F3657;
+            box-shadow: 0 0 0 3px rgba(31,54,87,.08);
+        }
+
+    .old-status-field,
+    .change-date-field {
+        background: #F5F7FB !important;
+        font-weight: 700;
+        color: #1F3657 !important;
+    }
+
+    .status-info {
+        background: #EDF3FB;
+        color: #1F3657;
+        padding: 13px 15px;
+        border-radius: 9px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .btn-save-status {
+        background: #E5252A;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 11px 20px;
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+        .btn-save-status:hover {
+            background: #C91E23;
+            color: white;
+        }
+
+    .status-form-card hr {
+        border-color: #EDF0F4;
+        opacity: 1;
+    }
+
+    .status-alert {
+        border-radius: 9px;
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    .form-text {
+        font-size: 11px;
+        color: #8792A1;
+    }
+
+    @@media (max-width: 850px) {
+        .teacher-page {
+            padding: 20px !important;
+        }
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-sidebar {
+            min-height: auto;
+        }
+
+            .teacher-sidebar > a.teacher-nav {
+                display: inline-flex;
+                width: calc(50% - 8px);
+                vertical-align: top;
+            }
+    }
+
+    @@media (max-width: 600px) {
+        .teacher-page {
+            padding: 15px 9px !important;
+        }
+
+        .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .status-form-card {
+            padding: 18px 15px;
+        }
+
+        .page-heading {
+            align-items: flex-start;
+        }
+
+            .page-heading > a {
+                width: 100%;
+            }
+
+        .status-form-heading {
+            font-size: 22px;
+        }
+    }
+</style>
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="teacher-content">
+
+            @if (TempData["StatusHistoryError"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show status-alert">
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    @TempData["StatusHistoryError"]
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            }
+
+            <!-- HEADING -->
+            <div class="page-heading">
+
+                <div>
+                    <h2 class="status-form-heading">
+                        Change Teacher Status
+                    </h2>
+
+                    <p class="status-form-subtitle">
+                        Update a teacher's current employment status.
+                    </p>
+                </div>
+
+                <a asp-action="Index"
+                   class="btn-back-teacher">
+                    <i class="bi bi-arrow-left"></i>
+                    Back to All Teachers
+                </a>
+
+            </div>
+
+            <!-- FORM -->
+            <div class="status-form-card">
+
+                <form asp-action="Create" method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="All"
+                         class="text-danger small mb-3">
+                    </div>
+
+                    <!-- TEACHER -->
+                    <h5 class="form-section-title">
+                        <i class="bi bi-person-badge me-2"></i>
+                        Teacher Information
+                    </h5>
+
+                    <div class="mb-3">
+
+                        <label asp-for="TeacherId" class="form-label">
+                            Select Teacher *
+                        </label>
+
+                        <select asp-for="TeacherId"
+                                class="form-select"
+                                asp-items="ViewBag.TeacherId"
+                                id="teacherSelect">
+
+                            <option value="">-- Select Teacher --</option>
+
+                        </select>
+
+                        <span asp-validation-for="TeacherId"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+                    <!-- PREVIOUS STATUS -->
+                    <div class="mb-4">
+
+                        <label class="form-label">
+                            Previous Status
+                        </label>
+
+                        <input type="text"
+                               id="oldStatusDisplay"
+                               class="form-control old-status-field"
+                               value=""
+                               placeholder="Select a teacher first"
+                               readonly />
+
+                        <div class="form-text">
+                            This is the teacher's current status before the change.
+                        </div>
+
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <!-- NEW STATUS -->
+                    <h5 class="form-section-title">
+                        <i class="bi bi-arrow-left-right me-2"></i>
+                        Update Employment Status
+                    </h5>
+
+                    <div class="mb-3">
+
+                        <label asp-for="NewStatus" class="form-label">
+                            New Status *
+                        </label>
+
+                        <select asp-for="NewStatus"
+                                class="form-select"
+                                asp-items="ViewBag.StatusList"
+                                id="newStatusSelect">
+
+                            <option value="">-- Select New Status --</option>
+
+                        </select>
+
+                        <span asp-validation-for="NewStatus"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+                    <div class="status-info mb-4">
+                        <i class="bi bi-info-circle me-1"></i>
+                        The teacher's current status will automatically
+                        update after saving. The previous and new statuses
+                        will also be recorded.
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <!-- CHANGE DETAILS -->
+                    <h5 class="form-section-title">
+                        <i class="bi bi-calendar-event me-2"></i>
+                        Additional Details
+                    </h5>
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Change Date
+                        </label>
+
+                        <input type="text"
+                               class="form-control change-date-field"
+                               value="@DateTime.Today.ToString("dd MMM yyyy")"
+                               readonly />
+
+                        <div class="form-text">
+                            Automatically recorded when the status is saved.
+                        </div>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label asp-for="NoticeGivenDate" class="form-label">
+                            Notice Given Date
+                        </label>
+
+                        <input asp-for="NoticeGivenDate"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="NoticeGivenDate"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+                    <div class="mb-4">
+
+                        <label asp-for="Reason" class="form-label">
+                            Reason
+                        </label>
+
+                        <textarea asp-for="Reason"
+                                  class="form-control"
+                                  rows="4"
+                                  placeholder="Enter reason (optional)..."></textarea>
+
+                        <span asp-validation-for="Reason"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+                    <!-- BUTTONS -->
+                    <div class="d-flex flex-wrap gap-2">
+
+                        <button type="submit"
+                                class="btn-save-status">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Save Changes
+                        </button>
+
+                        <a asp-action="Index"
+                           class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const teacherSelect =
+            document.getElementById("teacherSelect");
+
+        const oldStatusDisplay =
+            document.getElementById("oldStatusDisplay");
+
+        const newStatusSelect =
+            document.getElementById("newStatusSelect");
+
+        const teacherStatuses =
+            @Html.Raw(JsonSerializer.Serialize(teacherStatuses));
+
+        function updateTeacherStatus() {
+
+            const teacherId = teacherSelect.value;
+
+            if (!teacherId ||
+                !Object.prototype.hasOwnProperty.call(
+                    teacherStatuses, teacherId)) {
+
+                oldStatusDisplay.value = "";
+                oldStatusDisplay.placeholder =
+                    "Select a teacher first";
+
+                newStatusSelect.value = "";
+
+                Array.from(newStatusSelect.options).forEach(option => {
+                    option.disabled = false;
+                });
+
+                return;
+            }
+
+            const currentStatus =
+                String(teacherStatuses[teacherId] || "ACTIVE")
+                    .trim()
+                    .toUpperCase();
+
+            oldStatusDisplay.value = currentStatus;
+
+            Array.from(newStatusSelect.options).forEach(option => {
+
+                if (option.value) {
+                    option.disabled =
+                        option.value.toUpperCase() === currentStatus;
+                }
+
+            });
+
+            if (newStatusSelect.value &&
+                newStatusSelect.value.toUpperCase() === currentStatus) {
+
+                newStatusSelect.value = "";
+            }
+        }
+
+        teacherSelect.addEventListener(
+            "change", updateTeacherStatus);
+
+        updateTeacherStatus();
+
+    });
+</script>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,0 +1,37 @@
+@model BudgetFormViewModel
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+@if (Model.TotalBudget.HasValue)
+{
+    <div class="alert alert-light border d-flex flex-wrap gap-3 small">
+        <span>Total school budget: <strong>Rs. @Model.TotalBudget.Value.ToString("N0")</strong></span>
+        <span>Allocated to other budgets: <strong>Rs. @Model.AllocatedToOthers.ToString("N0")</strong></span>
+        <span class="@(Model.Available <= 0 ? "text-danger" : "text-success")">Available to allocate: <strong>Rs. @Model.Available.ToString("N0")</strong></span>
+    </div>
+}
+<input type="hidden" asp-for="BudgetId" />
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="AcademicYearId" class="form-label"></label>
+        <select asp-for="AcademicYearId" asp-items="Model.Years" class="form-select"></select>
+        <span asp-validation-for="AcademicYearId" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="BudgetCategoryId" class="form-label"></label>
+        <select asp-for="BudgetCategoryId" asp-items="Model.Categories" class="form-select">
+            <option value="">-- No category --</option>
+        </select>
+        <div class="form-text">Salary, Books, Stationery, Uniform, Co-curricular, Utilities...</div>
+        <span asp-validation-for="BudgetCategoryId" class="text-danger"></span>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="BudgetName" class="form-label"></label>
+        <input asp-for="BudgetName" class="form-control" maxlength="150" placeholder="e.g. Books purchase 2026-2027" />
+        <span asp-validation-for="BudgetName" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="AllocatedAmount" class="form-label"></label>
+        <input asp-for="AllocatedAmount" type="number" step="0.01" min="0" class="form-control" />
+        <span asp-validation-for="AllocatedAmount" class="text-danger"></span>
+    </div>
+</div>

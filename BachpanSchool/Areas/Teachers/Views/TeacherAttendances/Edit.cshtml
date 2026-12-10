@@ -1,0 +1,532 @@
+
+@model BachpanSchool.Models.TeacherAttendance
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Edit Teacher Attendance";
+}
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- Teacher Module Sidebar -->
+
+        <!-- Main Content -->
+        <main class="teacher-content">
+
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+                    <h2 class="fw-bold mb-1">Edit Teacher Attendance</h2>
+                    <p class="text-muted mb-0">
+                        Update the teacher's attendance information.
+                    </p>
+                </div>
+
+                <a asp-action="Index"
+                   asp-route-date="@Model.AttendanceDate.ToString("yyyy-MM-dd")"
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Attendance
+                </a>
+
+            </div>
+
+            <!-- Attendance Form Panel -->
+            <div class="assignment-panel">
+
+                <div class="panel-heading">
+
+                    <h5 class="fw-bold mb-1">
+                        <i class="bi bi-calendar-check me-2"></i>
+                        Attendance Information
+                    </h5>
+
+                    <p class="text-muted mb-0">
+                        Modify the details below and save your changes.
+                    </p>
+
+                </div>
+
+                <div class="panel-body">
+
+                    <form asp-action="Edit"
+                          asp-route-id="@Model.AttendanceId"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="alert alert-danger mb-4"></div>
+
+                        <input type="hidden" asp-for="AttendanceId" />
+
+                        <div class="row g-4">
+
+                            <!-- Teacher Name -->
+                            <div class="col-md-6">
+
+                                <label asp-for="TeacherId" class="detail-label">
+                                    Teacher Name <span class="required-star">*</span>
+                                </label>
+
+                                <select asp-for="TeacherId"
+                                        class="form-control"
+                                        asp-items="ViewBag.TeacherId"
+                                        id="TeacherId"
+                                        data-teacher-codes="@JsonSerializer.Serialize((object)ViewBag.TeacherCodes)">
+
+                                    <option value="">-- Select Teacher --</option>
+
+                                </select>
+
+                                <span asp-validation-for="TeacherId"
+                                      class="text-danger small"></span>
+
+                            </div>
+
+                            <!-- Teacher Code -->
+                            <div class="col-md-6">
+
+                                <label class="detail-label">Teacher Code</label>
+
+                                <div class="detail-value" id="teacherCodeDisplay">
+                                    <i class="bi bi-upc-scan me-2 text-muted"></i>
+                                    <span>Select a teacher to view code</span>
+                                </div>
+
+                            </div>
+
+                            <!-- Attendance Date -->
+                            <div class="col-md-6">
+
+                                <label asp-for="AttendanceDate" class="detail-label">
+                                    Attendance Date <span class="required-star">*</span>
+                                </label>
+
+                                <input asp-for="AttendanceDate"
+                                       type="date"
+                                       class="form-control" />
+
+                                <span asp-validation-for="AttendanceDate"
+                                      class="text-danger small"></span>
+
+                            </div>
+
+                            <!-- Attendance Status -->
+                            <div class="col-md-6">
+
+                                <label asp-for="Status" class="detail-label">
+                                    Attendance Status <span class="required-star">*</span>
+                                </label>
+
+                                <select asp-for="Status" class="form-control">
+
+                                    <option value="">-- Select Status --</option>
+                                    <option value="PRESENT">Present</option>
+                                    <option value="ABSENT">Absent</option>
+                                    <option value="LEAVE">Leave</option>
+
+                                </select>
+
+                                <span asp-validation-for="Status"
+                                      class="text-danger small"></span>
+
+                            </div>
+
+                            <!-- Recorded By -->
+                            <div class="col-md-6">
+
+                                <label asp-for="RecordedBy" class="detail-label">
+                                    Recorded By
+                                </label>
+
+                                <select asp-for="RecordedBy"
+                                        class="form-control"
+                                        asp-items="ViewBag.RecordedBy">
+
+                                    <option value="">-- Not Specified --</option>
+
+                                </select>
+
+                                <span asp-validation-for="RecordedBy"
+                                      class="text-danger small"></span>
+
+                            </div>
+
+                            <!-- Remarks -->
+                            <div class="col-12">
+
+                                <label asp-for="Remarks" class="detail-label">
+                                    Remarks
+                                </label>
+
+                                <textarea asp-for="Remarks"
+                                          class="form-control"
+                                          rows="4"
+                                          placeholder="Enter remarks (optional)"></textarea>
+
+                                <span asp-validation-for="Remarks"
+                                      class="text-danger small"></span>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="form-actions mt-4 pt-4">
+
+                            <a asp-action="Index"
+                               asp-route-date="@Model.AttendanceDate.ToString("yyyy-MM-dd")"
+                               class="btn btn-light border px-4">
+
+                                <i class="bi bi-x-circle me-1"></i>
+                                Cancel
+
+                            </a>
+
+                            <button type="submit" class="btn btn-primary px-4">
+
+                                <i class="bi bi-check-circle me-1"></i>
+                                Save Changes
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<style>
+
+/* Main Layout */
+.teacher-page {
+    padding: 28px;
+    background: #f5f7fb;
+    min-height: 100vh;
+}
+
+.teacher-layout {
+    display: grid;
+    grid-template-columns: 245px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+/* Sidebar */
+.teacher-page .teacher-sidebar {
+    background: #1F3657;
+    border-radius: 18px;
+    padding: 24px 22px;
+    min-height: 570px;
+    display: flex;
+    flex-direction: column;
+}
+
+.teacher-brand {
+    padding-bottom: 25px;
+    border-bottom: 1px solid rgba(255,255,255,.15);
+    margin-bottom: 25px;
+}
+
+.teacher-brand small {
+    color: #b9c8dc;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+}
+
+.teacher-sidebar-label {
+    color: #9eafc6;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    margin-bottom: 13px;
+}
+
+.teacher-page .teacher-sidebar > a.teacher-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 70px;
+    padding: 12px 15px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    color: #d9e2ef;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all .2s ease;
+}
+
+.teacher-page .teacher-sidebar > a.teacher-nav i {
+    font-size: 19px;
+}
+
+.teacher-page .teacher-sidebar > a.teacher-nav:hover,
+.teacher-page .teacher-sidebar > a.teacher-nav.active {
+    background: #E5252A;
+    color: #fff;
+}
+
+/* Main Content */
+.teacher-content {
+    min-width: 0;
+}
+
+.teacher-content h2 {
+    color: #1F3657;
+    font-size: 25px;
+}
+
+/* Form Panel */
+.assignment-panel {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(31,54,87,.07);
+    overflow: hidden;
+}
+
+.panel-heading {
+    padding: 22px 26px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.panel-heading h5 {
+    color: #1F3657;
+}
+
+.panel-heading p {
+    font-size: 13px;
+}
+
+.panel-body {
+    padding: 26px;
+}
+
+/* Form Fields */
+.detail-label {
+    display: block;
+    color: #77849a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 9px;
+}
+
+.required-star {
+    color: #E5252A;
+}
+
+.form-control {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid #dce3ed;
+    border-radius: 9px;
+    padding: 11px 13px;
+    background: #fff;
+    color: #334155;
+    font-size: 14px;
+}
+
+.form-control:focus {
+    border-color: #1F3657;
+    box-shadow: 0 0 0 3px rgba(31,54,87,.10);
+    outline: none;
+}
+
+textarea.form-control {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.detail-value {
+    color: #26374e;
+    font-size: 14px;
+    font-weight: 600;
+    background: #f7f9fc;
+    border: 1px solid #edf0f5;
+    border-radius: 9px;
+    padding: 13px 15px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+}
+
+/* Validation */
+.text-danger {
+    color: #dc3545 !important;
+}
+
+.validation-summary-valid {
+    display: none;
+}
+
+/* Form Actions */
+.form-actions {
+    border-top: 1px solid #edf0f5;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.form-actions .btn {
+    min-height: 43px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.form-actions .btn-primary {
+    background: #1F3657;
+    border-color: #1F3657;
+}
+
+.form-actions .btn-primary:hover {
+    background: #162943;
+    border-color: #162943;
+}
+
+/* Responsive */
+@@media (max-width: 850px) {
+
+    .teacher-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .teacher-page .teacher-sidebar {
+        min-height: auto;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        width: 50%;
+        min-height: 55px;
+        flex-direction: row;
+        align-items: center;
+    }
+
+}
+
+@@media (max-width: 600px) {
+
+    .teacher-page {
+        padding: 15px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        width: 100%;
+    }
+
+    .panel-heading,
+    .panel-body {
+        padding: 18px;
+    }
+
+    .teacher-content h2 {
+        font-size: 21px;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .form-actions .btn {
+        width: 100%;
+    }
+
+}
+
+</style>
+
+@section Scripts {
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const teacherDropdown =
+                document.getElementById("TeacherId");
+
+            const codeDisplay =
+                document.getElementById("teacherCodeDisplay");
+
+            if (!teacherDropdown || !codeDisplay) {
+                return;
+            }
+
+            // Read teacher codes supplied by the controller
+            let teacherCodes = {};
+
+            try {
+
+                teacherCodes = JSON.parse(
+                    teacherDropdown.dataset.teacherCodes || "{}"
+                );
+
+            }
+            catch (error) {
+
+                console.error("Unable to read teacher codes:", error);
+
+            }
+
+            function updateTeacherCode() {
+
+                const selectedTeacherId = teacherDropdown.value;
+
+                const teacherCode = teacherCodes[selectedTeacherId];
+
+                const codeSpan = codeDisplay.querySelector("span");
+
+                if (!selectedTeacherId) {
+
+                    codeSpan.textContent =
+                        "Select a teacher to view code";
+
+                    return;
+                }
+
+                if (teacherCode) {
+
+                    codeSpan.textContent = teacherCode;
+
+                }
+                else {
+
+                    codeSpan.textContent = "Code not available";
+
+                }
+            }
+
+            // Update code whenever selected teacher changes
+            teacherDropdown.addEventListener(
+                "change",
+                updateTeacherCode
+            );
+
+            // Display existing teacher code when Edit page loads
+            updateTeacherCode();
+
+        });
+    </script>
+
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

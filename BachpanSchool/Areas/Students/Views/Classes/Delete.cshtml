@@ -1,0 +1,49 @@
+@model BachpanSchool.Models.Class
+
+@{
+    ViewData["Title"] = "Delete Class";
+    bool hasDependencies = ViewBag.HasDependencies ?? false;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1 text-danger">Delete Class</h2>
+        <p class="text-muted mb-0">Confirm removal of this class record.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Classes</a>
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="card border-0 shadow-sm col-md-7">
+    <div class="card-body">
+        @if (hasDependencies)
+        {
+            <div class="alert alert-warning">
+                This class cannot be deleted because it has linked sections, student enrollments, fee structures, or academic records.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Are you sure you want to delete class <strong>@Model.ClassName</strong>?
+            </div>
+        }
+
+        <dl class="row mb-4">
+            <dt class="col-sm-4">Class Name</dt>
+            <dd class="col-sm-8">@Model.ClassName</dd>
+            <dt class="col-sm-4">Display Order</dt>
+            <dd class="col-sm-8">@Model.DisplayOrder</dd>
+        </dl>
+
+        <form asp-action="Delete" asp-route-id="@Model.ClassId" method="post" class="d-flex gap-2">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger" disabled="@hasDependencies">Confirm Delete</button>
+            <a asp-action="Index" class="btn btn-light border">Cancel</a>
+        </form>
+    </div>
+</div>

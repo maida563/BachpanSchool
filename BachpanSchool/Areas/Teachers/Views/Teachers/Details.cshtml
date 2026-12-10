@@ -1,0 +1,178 @@
+
+@model BachpanSchool.Models.Teacher
+
+@{
+    ViewData["Title"] = "Teacher Details";
+
+    bool isActive = string.Equals(
+        Model.CurrentStatus,
+        "Active",
+        StringComparison.OrdinalIgnoreCase);
+
+    var initials = string.IsNullOrWhiteSpace(Model.TeacherName)
+        ? "T"
+        : string.Concat(Model.TeacherName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(n => n.Substring(0, 1).ToUpper()));
+}
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+
+        <main class="teacher-content">
+
+            <div class="page-heading">
+                <h2>Teacher Profile</h2>
+                <p>View complete teacher information and employment details.</p>
+            </div>
+
+            <div class="teacher-details-card">
+
+                <div class="teacher-card-header">
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+
+                        <div class="brand-icon" style="width:55px;height:55px;border-radius:50%;">
+                            @initials
+                        </div>
+
+                        <div>
+                            <h4>@Model.TeacherName</h4>
+                            <p>Teacher Code: @Model.TeacherCode</p>
+                        </div>
+
+                        <div class="ms-auto">
+                            @if (isActive)
+                            {
+                                <span class="teacher-status">Active</span>
+                            }
+                            else
+                            {
+                                <span class="teacher-status inactive">
+                                    @(Model.CurrentStatus ?? "Inactive")
+                                </span>
+                            }
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="teacher-card-body">
+
+                    <h5 class="teacher-section-title">
+                        <i class="bi bi-person-lines-fill me-2"></i>
+                        Personal Information
+                    </h5>
+
+                    <div class="teacher-info-grid">
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Teacher Code</div>
+                            <div class="teacher-info-value">@Model.TeacherCode</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Teacher Name</div>
+                            <div class="teacher-info-value">@Model.TeacherName</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Father / Husband Name</div>
+                            <div class="teacher-info-value">@Model.FatherName</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">CNIC</div>
+                            <div class="teacher-info-value">@Model.Cnic</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Phone</div>
+                            <div class="teacher-info-value">@Model.Phone</div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Joining Date</div>
+                            <div class="teacher-info-value">
+                                @Model.JoiningDate.ToString()
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item" style="grid-column:1/-1;">
+                            <div class="teacher-info-label">Address</div>
+                            <div class="teacher-info-value">
+                                @(string.IsNullOrWhiteSpace(Model.Address) ? "Not provided" : Model.Address)
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <h5 class="teacher-section-title mt-4">
+                        <i class="bi bi-wallet2 me-2"></i>
+                        Salary and Employment Information
+                    </h5>
+
+                    <div class="teacher-info-grid">
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Monthly Salary</div>
+                            <div class="teacher-info-value text-success">
+                                Rs. @Model.MonthlySalary.ToString("N0")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Attendance Bonus</div>
+                            <div class="teacher-info-value">
+                                Rs. @Model.AttendanceBonus.ToString("N0")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Resignation Penalty</div>
+                            <div class="teacher-info-value">
+                                Rs. @Model.ResignationPenalty.ToString("N0")
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Current Status</div>
+                            <div class="teacher-info-value">
+                                @Model.CurrentStatus
+                            </div>
+                        </div>
+
+                        <div class="teacher-info-item">
+                            <div class="teacher-info-label">Record Created</div>
+                            <div class="teacher-info-value">
+                                @Model.CreatedAt
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="teacher-actions">
+
+                        <a asp-action="Edit"
+                           asp-route-id="@Model.TeacherId"
+                           class="btn-teacher-primary">
+                            <i class="bi bi-pencil"></i>
+                            Edit Teacher
+                        </a>
+
+                        <a asp-action="Index" class="btn-teacher-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Back to Teachers
+                        </a>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+</div>

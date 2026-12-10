@@ -1,0 +1,1172 @@
+
+@model IEnumerable<BachpanSchool.Models.TeacherAssignment>
+
+@using System
+@using System.Linq
+@using System.Collections.Generic
+
+@{
+    ViewData["Title"] = "Teacher Assignments";
+
+    var assignments = Model?.ToList()
+        ?? new List<BachpanSchool.Models.TeacherAssignment>();
+
+    var teachers = assignments
+        .Where(a => a.Teacher != null)
+        .GroupBy(a => a.TeacherId)
+        .Select(g => g.First())
+        .OrderBy(a => a.Teacher!.TeacherName)
+        .ToList();
+
+    var classes = assignments
+        .Where(a => a.Class != null)
+        .GroupBy(a => a.ClassId)
+        .Select(g => g.First())
+        .OrderBy(a => a.Class!.ClassName)
+        .ToList();
+
+    var sections = assignments
+        .Where(a => a.Section != null && a.SectionId.HasValue)
+        .GroupBy(a => a.SectionId)
+        .Select(g => g.First())
+        .OrderBy(a => a.Section!.SectionName)
+        .ToList();
+
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    int totalAssignments = assignments.Count;
+
+    // An assignment ending today is also considered completed.
+    int activeAssignments = assignments.Count(a =>
+        !a.EndDate.HasValue || a.EndDate.Value > today);
+
+    int completedAssignments = totalAssignments - activeAssignments;
+}
+
+<style>
+    .teacher-page {
+        background: #F3F5F8;
+        min-height: 100vh;
+        padding: 28px;
+        color: #263449;
+        font-family: "Segoe UI", sans-serif;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .teacher-sidebar {
+        background: #1F3657;
+        color: white;
+        border-radius: 14px;
+        padding: 22px 16px;
+        min-height: 570px;
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 7px 25px;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+        margin-bottom: 22px;
+    }
+
+    .brand-icon {
+        background: #E5252A;
+        width: 43px;
+        height: 43px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+
+    .brand-name {
+        font-size: 17px;
+        font-weight: 700;
+        color: white;
+    }
+
+    .brand-subtitle {
+        font-size: 11px;
+        color: #C5D0DF;
+    }
+
+    .sidebar-label {
+        color: #AAB9CC;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        padding: 0 10px;
+        margin-bottom: 12px;
+    }
+
+    .teacher-nav {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 13px 12px;
+        margin-bottom: 7px;
+        color: white;
+        text-decoration: none;
+        border-radius: 9px;
+        font-size: 13px;
+        transition: .2s;
+    }
+
+    .teacher-nav:hover {
+        background: rgba(255,255,255,.12);
+        color: white;
+    }
+
+    .teacher-nav.active {
+        background: #E5252A;
+        color: white;
+    }
+
+    .teacher-nav i {
+        font-size: 17px;
+    }
+
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 23px;
+    }
+
+    .page-heading h2 {
+        font-size: 25px;
+        font-weight: 700;
+        margin: 0 0 5px;
+        color: #263449;
+    }
+
+    .page-heading p {
+        color: #7B8797;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .heading-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+    }
+
+    .btn-back-teacher,
+    .btn-add-assignment {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 15px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        border: none;
+        transition: .2s;
+    }
+
+    .btn-back-teacher {
+        color: #34445B;
+        background: white;
+        border: 1px solid #DDE3EA;
+    }
+
+    .btn-back-teacher:hover {
+        background: #E9EDF2;
+        color: #263449;
+    }
+
+    .btn-add-assignment {
+        background: #E5252A;
+        color: white;
+    }
+
+    .btn-add-assignment:hover {
+        background: #C91D23;
+        color: white;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 23px;
+    }
+
+    .summary-card {
+        background: white;
+        border-radius: 12px;
+        padding: 19px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        box-shadow: 0 2px 10px rgba(31,54,87,.04);
+    }
+
+    .summary-icon {
+        width: 46px;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        font-size: 21px;
+    }
+
+    .icon-total {
+        background: #E9F0FB;
+        color: #315D9A;
+    }
+
+    .icon-active {
+        background: #E5F6EC;
+        color: #21834C;
+    }
+
+    .icon-completed {
+        background: #FFF1E5;
+        color: #D47A22;
+    }
+
+    .summary-number {
+        font-size: 23px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #263449;
+    }
+
+    .summary-label {
+        color: #8792A1;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    .roster-card {
+        background: white;
+        border-radius: 13px;
+        box-shadow: 0 2px 12px rgba(31,54,87,.05);
+        overflow: hidden;
+    }
+
+    .roster-header {
+        padding: 20px 22px;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+    .roster-header h4 {
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 5px;
+        color: #263449;
+    }
+
+    .roster-header p {
+        font-size: 12px;
+        color: #8994A3;
+        margin: 0;
+    }
+
+    .assignment-tabs {
+        display: flex;
+        gap: 9px;
+        padding: 17px 22px 0;
+        border-bottom: 1px solid #E9EDF2;
+    }
+
+    .assignment-tab {
+        border: none;
+        background: transparent;
+        color: #758195;
+        padding: 11px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        margin-bottom: -1px;
+    }
+
+    .assignment-tab i {
+        margin-right: 7px;
+    }
+
+    .assignment-tab:hover {
+        color: #E5252A;
+    }
+
+    .assignment-tab.active {
+        color: #E5252A;
+        border-bottom-color: #E5252A;
+    }
+
+    .assignment-panel {
+        display: none;
+        padding: 21px 22px;
+    }
+
+    .assignment-panel.active {
+        display: block;
+    }
+
+    .filter-area {
+        background: #F7F8FA;
+        border: 1px solid #E9EDF2;
+        border-radius: 10px;
+        padding: 17px;
+        margin-bottom: 20px;
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+    }
+
+    .filter-grid.one-column {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-field label {
+        display: block;
+        color: #526176;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .filter-field select {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid #DCE2EA;
+        border-radius: 7px;
+        background: white;
+        color: #263449;
+        font-size: 13px;
+        outline: none;
+    }
+
+    .filter-field select:focus {
+        border-color: #527DB5;
+        box-shadow: 0 0 0 3px rgba(82,125,181,.12);
+    }
+
+    .assignment-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .assignment-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 850px;
+    }
+
+    .assignment-table th {
+        background: #F7F8FA;
+        color: #7D8999;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        padding: 13px 12px;
+        text-align: left;
+        white-space: nowrap;
+        border-bottom: 1px solid #E9EDF2;
+    }
+
+    .assignment-table td {
+        padding: 14px 12px;
+        font-size: 12px;
+        color: #46546A;
+        border-bottom: 1px solid #F0F2F5;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .assignment-table tbody tr:hover {
+        background: #FAFBFD;
+    }
+
+    .assignment-teacher {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .assignment-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #E9F0FB;
+        color: #315D9A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .assignment-teacher-name {
+        font-weight: 700;
+        color: #263449;
+        font-size: 12px;
+    }
+
+    .assignment-teacher-code {
+        font-size: 10px;
+        color: #929DAB;
+        margin-top: 3px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .status-active {
+        background: #E5F6EC;
+        color: #21834C;
+    }
+
+    .status-completed {
+        background: #FFF1E5;
+        color: #C47725;
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .action-btn {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 7px;
+        text-decoration: none;
+        font-size: 13px;
+    }
+
+    .action-details {
+        background: #EAF1FA;
+        color: #315D9A;
+    }
+
+    .action-edit {
+        background: #FFF3E5;
+        color: #C47A26;
+    }
+
+    .action-delete {
+        background: #FDEBEC;
+        color: #D52B32;
+    }
+
+    .action-btn:hover {
+        filter: brightness(.94);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 38px 15px;
+        color: #8994A3;
+        font-size: 13px;
+    }
+
+    .empty-state i {
+        display: block;
+        font-size: 32px;
+        margin-bottom: 10px;
+        color: #B9C3D0;
+    }
+
+    .assignment-count {
+        color: #8792A1;
+        font-size: 11px;
+        margin-top: 14px;
+    }
+
+    @@media (max-width: 1100px) {
+        .teacher-layout {
+            grid-template-columns: 210px minmax(0, 1fr);
+        }
+
+        .teacher-page {
+            padding: 18px;
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-sidebar {
+            min-height: auto;
+        }
+
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .teacher-page {
+            padding: 12px;
+        }
+
+        .filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .assignment-tabs {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+
+        .assignment-panel {
+            padding: 15px 12px;
+        }
+
+        .roster-header {
+            padding: 16px;
+        }
+
+        .page-heading h2 {
+            font-size: 21px;
+        }
+    }
+</style>
+
+<div class="teacher-page">
+    <div class="teacher-layout">
+
+        <!-- SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="teacher-content">
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- PAGE HEADING -->
+            <div class="page-heading">
+                <div>
+                    <h2>Teacher Assignments</h2>
+                    <p>Manage teaching responsibilities by teacher or class.</p>
+                </div>
+
+                <div class="heading-actions">
+                    <a asp-controller="Teachers" asp-action="Index"
+                       class="btn-back-teacher">
+                        <i class="bi bi-arrow-left"></i>
+                        Back to Teacher Management
+                    </a>
+
+                    <a asp-controller="TeacherAssignments"
+                       asp-action="Create"
+                       class="btn-add-assignment">
+                        <i class="bi bi-plus-lg"></i>
+                        Add Assignment
+                    </a>
+                </div>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-total">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number">@totalAssignments</div>
+                        <div class="summary-label">Total Assignments</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-active">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number">@activeAssignments</div>
+                        <div class="summary-label">Active Assignments</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-completed">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number">@completedAssignments</div>
+                        <div class="summary-label">Completed Assignments</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ASSIGNMENT CARD -->
+            <div class="roster-card">
+
+                <div class="roster-header">
+                    <h4>Assignment Overview</h4>
+                    <p>Choose how you want to view the teaching assignments.</p>
+                </div>
+
+                <!-- TABS -->
+                <div class="assignment-tabs">
+
+                    <button type="button"
+                            class="assignment-tab active"
+                            data-tab="teacherPanel">
+                        <i class="bi bi-people"></i>
+                        By Teacher
+                    </button>
+
+                    <button type="button"
+                            class="assignment-tab"
+                            data-tab="classPanel">
+                        <i class="bi bi-building"></i>
+                        By Class
+                    </button>
+
+                </div>
+
+                <!-- TAB 1: BY TEACHER -->
+                <div id="teacherPanel"
+                     class="assignment-panel active">
+
+                    <div class="filter-area">
+                        <div class="filter-grid one-column">
+
+                            <div class="filter-field">
+                                <label for="teacherFilter">
+                                    <i class="bi bi-person"></i>
+                                    Select Teacher
+                                </label>
+
+                                <select id="teacherFilter">
+                                    <option value="">All Teachers</option>
+
+                                    @foreach (var teacher in teachers)
+                                    {
+                                        <option value="@teacher.TeacherId">
+                                            @teacher.Teacher!.TeacherName
+                                            (@teacher.Teacher.TeacherCode)
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="assignment-table-wrapper">
+                        <table class="assignment-table">
+                            <thead>
+                                <tr>
+                                    <th>Teacher</th>
+                                    <th>Academic Year</th>
+                                    <th>Class</th>
+                                    <th>Section</th>
+                                    <th>Subject</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="teacherAssignmentRows">
+
+                                @foreach (var item in assignments)
+                                {
+                                    // End Date today or earlier means completed.
+                                    var isActive = !item.EndDate.HasValue
+                                        || item.EndDate.Value > today;
+
+                                    var teacherName =
+                                        item.Teacher?.TeacherName ?? "Not available";
+
+                                    var initials = string.Join("",
+                                        teacherName.Split(
+                                            ' ',
+                                            StringSplitOptions.RemoveEmptyEntries)
+                                        .Take(2)
+                                        .Select(n => n.Substring(0, 1).ToUpper()));
+
+                                    <tr class="teacher-assignment-row"
+                                        data-teacher-id="@item.TeacherId">
+
+                                        <td>
+                                            <div class="assignment-teacher">
+                                                <div class="assignment-avatar">
+                                                    @(string.IsNullOrWhiteSpace(initials)
+                                                        ? "T" : initials)
+                                                </div>
+
+                                                <div>
+                                                    <div class="assignment-teacher-name">
+                                                        @teacherName
+                                                    </div>
+                                                    <div class="assignment-teacher-code">
+                                                        @(item.Teacher?.TeacherCode ?? "-")
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            @(item.AcademicYear?.YearName ?? "-")
+                                        </td>
+
+                                        <td>
+                                            @(item.Class?.ClassName ?? "-")
+                                        </td>
+
+                                        <td>
+                                            @(item.Section?.SectionName ?? "-")
+                                        </td>
+
+                                        <td>
+                                            @(item.Subject?.SubjectName ?? "-")
+                                        </td>
+
+                                        <td>
+                                            @item.StartDate.ToString("dd MMM yyyy")
+                                        </td>
+
+                                        <td>
+                                            @(item.EndDate.HasValue
+                                                ? item.EndDate.Value.ToString("dd MMM yyyy")
+                                                : "Ongoing")
+                                        </td>
+
+                                        <td>
+                                            @if (isActive)
+                                            {
+                                                <span class="status-badge status-active">
+                                                    Active
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge status-completed">
+                                                    Completed
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            <div class="action-buttons">
+
+                                                <a asp-action="Details"
+                                                   asp-route-id="@item.AssignmentId"
+                                                   class="action-btn action-details"
+                                                   title="Details">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+
+                                                <a asp-action="Edit"
+                                                   asp-route-id="@item.AssignmentId"
+                                                   class="action-btn action-edit"
+                                                   title="Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+
+                                                <a asp-action="Delete"
+                                                   asp-route-id="@item.AssignmentId"
+                                                   class="action-btn action-delete"
+                                                   title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="teacherNoResults" class="empty-state"
+                         style="display:none;">
+                        <i class="bi bi-search"></i>
+                        No assignments found for this teacher.
+                    </div>
+
+                    <div class="assignment-count">
+                        Showing <strong id="teacherResultCount">@totalAssignments</strong>
+                        assignment(s).
+                    </div>
+
+                </div>
+
+                <!-- TAB 2: BY CLASS -->
+                <div id="classPanel" class="assignment-panel">
+
+                    <div class="filter-area">
+                        <div class="filter-grid">
+
+                            <div class="filter-field">
+                                <label for="classFilter">
+                                    <i class="bi bi-building"></i>
+                                    Select Class
+                                </label>
+
+                                <select id="classFilter">
+                                    <option value="">All Classes</option>
+
+                                    @foreach (var item in classes)
+                                    {
+                                        <option value="@item.ClassId">
+                                            @item.Class!.ClassName
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="filter-field">
+                                <label for="sectionFilter">
+                                    <i class="bi bi-diagram-3"></i>
+                                    Select Section
+                                </label>
+
+                                <select id="sectionFilter">
+                                    <option value="">All Sections</option>
+
+                                    @foreach (var item in sections)
+                                    {
+                                        <option value="@item.SectionId">
+                                            @item.Section!.SectionName
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="assignment-table-wrapper">
+                        <table class="assignment-table">
+                            <thead>
+                                <tr>
+                                    <th>Class</th>
+                                    <th>Section</th>
+                                    <th>Subject</th>
+                                    <th>Assigned Teacher</th>
+                                    <th>Academic Year</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="classAssignmentRows">
+
+                                @foreach (var item in assignments)
+                                {
+                                    // Use the same status rule as the By Teacher tab.
+                                    var isActive = !item.EndDate.HasValue
+                                        || item.EndDate.Value > today;
+
+                                    var teacherName =
+                                        item.Teacher?.TeacherName ?? "Not available";
+
+                                    var initials = string.Join("",
+                                        teacherName.Split(
+                                            ' ',
+                                            StringSplitOptions.RemoveEmptyEntries)
+                                        .Take(2)
+                                        .Select(n => n.Substring(0, 1).ToUpper()));
+
+                                    <tr class="class-assignment-row"
+                                        data-class-id="@item.ClassId"
+                                        data-section-id="@(item.SectionId?.ToString() ?? "")">
+
+                                        <td>
+                                            <strong>
+                                                @(item.Class?.ClassName ?? "-")
+                                            </strong>
+                                        </td>
+
+                                        <td>
+                                            @(item.Section?.SectionName ?? "-")
+                                        </td>
+
+                                        <td>
+                                            @(item.Subject?.SubjectName ?? "-")
+                                        </td>
+
+                                        <td>
+                                            <div class="assignment-teacher">
+                                                <div class="assignment-avatar">
+                                                    @(string.IsNullOrWhiteSpace(initials)
+                                                        ? "T" : initials)
+                                                </div>
+
+                                                <div>
+                                                    <div class="assignment-teacher-name">
+                                                        @teacherName
+                                                    </div>
+                                                    <div class="assignment-teacher-code">
+                                                        @(item.Teacher?.TeacherCode ?? "-")
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            @(item.AcademicYear?.YearName ?? "-")
+                                        </td>
+
+                                        <td>
+                                            @item.StartDate.ToString("dd MMM yyyy")
+                                        </td>
+
+                                        <td>
+                                            @(item.EndDate.HasValue
+                                                ? item.EndDate.Value.ToString("dd MMM yyyy")
+                                                : "Ongoing")
+                                        </td>
+
+                                        <td>
+                                            @if (isActive)
+                                            {
+                                                <span class="status-badge status-active">
+                                                    Active
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge status-completed">
+                                                    Completed
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            <div class="action-buttons">
+
+                                                <a asp-action="Details"
+                                                   asp-route-id="@item.AssignmentId"
+                                                   class="action-btn action-details"
+                                                   title="Details">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+
+                                                <a asp-action="Edit"
+                                                   asp-route-id="@item.AssignmentId"
+                                                   class="action-btn action-edit"
+                                                   title="Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+
+                                                <a asp-action="Delete"
+                                                   asp-route-id="@item.AssignmentId"
+                                                   class="action-btn action-delete"
+                                                   title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="classNoResults" class="empty-state"
+                         style="display:none;">
+                        <i class="bi bi-search"></i>
+                        No assignments found for the selected class or section.
+                    </div>
+
+                    <div class="assignment-count">
+                        Showing <strong id="classResultCount">@totalAssignments</strong>
+                        assignment(s).
+                    </div>
+
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // TAB SWITCHING
+            const tabs = document.querySelectorAll(".assignment-tab");
+            const panels = document.querySelectorAll(".assignment-panel");
+
+            tabs.forEach(tab => {
+                tab.addEventListener("click", function () {
+
+                    tabs.forEach(t => t.classList.remove("active"));
+                    panels.forEach(p => p.classList.remove("active"));
+
+                    this.classList.add("active");
+
+                    const panel = document.getElementById(
+                        this.getAttribute("data-tab")
+                    );
+
+                    if (panel) {
+                        panel.classList.add("active");
+                    }
+                });
+            });
+
+            // FILTER BY TEACHER
+            const teacherFilter =
+                document.getElementById("teacherFilter");
+
+            const teacherRows =
+                document.querySelectorAll(".teacher-assignment-row");
+
+            const teacherNoResults =
+                document.getElementById("teacherNoResults");
+
+            const teacherResultCount =
+                document.getElementById("teacherResultCount");
+
+            function filterByTeacher() {
+
+                const selectedTeacher = teacherFilter.value;
+                let visibleCount = 0;
+
+                teacherRows.forEach(row => {
+
+                    const teacherId = row.getAttribute("data-teacher-id");
+
+                    const matches =
+                        selectedTeacher === "" ||
+                        teacherId === selectedTeacher;
+
+                    row.style.display = matches ? "" : "none";
+
+                    if (matches) {
+                        visibleCount++;
+                    }
+                });
+
+                teacherNoResults.style.display =
+                    visibleCount === 0 ? "block" : "none";
+
+                teacherResultCount.textContent = visibleCount;
+            }
+
+            teacherFilter.addEventListener("change", filterByTeacher);
+
+            // FILTER BY CLASS AND SECTION
+            const classFilter =
+                document.getElementById("classFilter");
+
+            const sectionFilter =
+                document.getElementById("sectionFilter");
+
+            const classRows =
+                document.querySelectorAll(".class-assignment-row");
+
+            const classNoResults =
+                document.getElementById("classNoResults");
+
+            const classResultCount =
+                document.getElementById("classResultCount");
+
+            function filterByClass() {
+
+                const selectedClass = classFilter.value;
+                const selectedSection = sectionFilter.value;
+
+                let visibleCount = 0;
+
+                classRows.forEach(row => {
+
+                    const classId =
+                        row.getAttribute("data-class-id");
+
+                    const sectionId =
+                        row.getAttribute("data-section-id");
+
+                    const matchesClass =
+                        selectedClass === "" ||
+                        classId === selectedClass;
+
+                    const matchesSection =
+                        selectedSection === "" ||
+                        sectionId === selectedSection;
+
+                    const matches =
+                        matchesClass && matchesSection;
+
+                    row.style.display = matches ? "" : "none";
+
+                    if (matches) {
+                        visibleCount++;
+                    }
+                });
+
+                classNoResults.style.display =
+                    visibleCount === 0 ? "block" : "none";
+
+                classResultCount.textContent = visibleCount;
+            }
+
+            classFilter.addEventListener("change", filterByClass);
+            sectionFilter.addEventListener("change", filterByClass);
+
+        });
+    </script>
+}

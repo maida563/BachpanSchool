@@ -1,0 +1,91 @@
+@*
+    Budget module layout - uses the shared Examination-style shell
+    (Views/Shared/_ModuleLayout.cshtml). Same links as before.
+*@
+@{
+    Layout = "_ModuleLayout";
+    ViewData["ModuleTitle"] = "Budget Management";
+    ViewData["ModuleSubtitle"] = "Budget & Stock";
+    ViewData["ModuleIcon"] = "bi bi-bank";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var currentCategory = Context.Request.Query["category"].ToString().ToUpper();
+
+    string NavActive(string controller, string? action = null)
+    {
+        if (!string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase))
+            return "";
+        if (action == null)
+            return "active";
+        return string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    }
+
+    bool Is(string controller, params string[] actions) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+        && actions.Any(a => string.Equals(currentAction, a, StringComparison.OrdinalIgnoreCase));
+}
+@section Sidebar {
+    <div class="sidebar-section-label">Budget Module</div>
+    <a asp-controller="Home" asp-action="Index" class="sidebar-stack-item @NavActive("Home", "Index")">
+        <i class="bi bi-speedometer2"></i><span>Budget Overview</span>
+    </a>
+    <a asp-controller="Home" asp-action="SetTotal" class="sidebar-stack-item @(Is("Home", "SetTotal") ? "active" : "")">
+        <i class="bi bi-bank"></i><span>Total School Budget</span>
+    </a>
+    <a asp-controller="Expenses" asp-action="Index" class="sidebar-stack-item @(Is("Expenses", "Index", "Edit", "Delete") ? "active" : "")">
+        <i class="bi bi-receipt"></i><span>Expenses</span>
+    </a>
+    <a asp-controller="Expenses" asp-action="Create" class="sidebar-stack-item @(Is("Expenses", "Create") && Context.Request.Query["activities"] != "true" ? "active" : "")">
+        <i class="bi bi-plus-circle"></i><span>Add Expense</span>
+    </a>
+    <a asp-controller="Expenses" asp-action="Activities" class="sidebar-stack-item @(Is("Expenses", "Activities") || (Is("Expenses", "Create") && Context.Request.Query["activities"] == "true") ? "active" : "")">
+        <i class="bi bi-trophy"></i><span>Co-curricular Activities</span>
+    </a>
+    <a asp-controller="Expenses" asp-action="ImportPayroll" class="sidebar-stack-item @NavActive("Expenses", "ImportPayroll")">
+        <i class="bi bi-cash-coin"></i><span>Teacher Salaries</span>
+    </a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Stock</div>
+    <a asp-controller="Products" asp-action="Index" class="sidebar-stack-item @(Is("Products", "Index") && currentCategory == "" ? "active" : "")">
+        <i class="bi bi-box-seam"></i><span>Stock Overview</span>
+    </a>
+    <a asp-controller="Products" asp-action="Books" class="sidebar-stack-item @(Is("Products", "Books") || (Is("Products", "Index") && currentCategory == "BOOK") ? "active" : "")">
+        <i class="bi bi-book"></i><span>Books</span>
+    </a>
+    <a asp-controller="Products" asp-action="Index" asp-route-category="STATIONERY" class="sidebar-stack-item @(Is("Products", "Index") && currentCategory == "STATIONERY" ? "active" : "")">
+        <i class="bi bi-pencil"></i><span>Copies &amp; Stationery</span>
+    </a>
+    <a asp-controller="Products" asp-action="Uniforms" class="sidebar-stack-item @(Is("Products", "Uniforms") || (Is("Products", "Index") && currentCategory == "UNIFORM") ? "active" : "")">
+        <i class="bi bi-person-standing-dress"></i><span>Uniforms</span>
+    </a>
+    <a asp-controller="Stock" asp-action="Receive" class="sidebar-stack-item @NavActive("Stock", "Receive")">
+        <i class="bi bi-box-arrow-in-down"></i><span>Receive Stock</span>
+    </a>
+    <a asp-controller="Stock" asp-action="Adjust" class="sidebar-stack-item @NavActive("Stock", "Adjust")">
+        <i class="bi bi-arrow-left-right"></i><span>Returns &amp; Adjustments</span>
+    </a>
+    <a asp-controller="Stock" asp-action="Ledger" class="sidebar-stack-item @NavActive("Stock", "Ledger")">
+        <i class="bi bi-journal-text"></i><span>Stock Ledger</span>
+    </a>
+    <a asp-controller="Stock" asp-action="LowStock" class="sidebar-stack-item @NavActive("Stock", "LowStock")">
+        <i class="bi bi-exclamation-triangle"></i><span>Low Stock Alerts</span>
+    </a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Setup</div>
+    <a asp-controller="Products" asp-action="Create" class="sidebar-stack-item @(Is("Products", "Create", "Edit", "Delete") ? "active" : "")">
+        <i class="bi bi-tag"></i><span>Add Stock Item</span>
+    </a>
+    <a asp-controller="BudgetCategories" asp-action="Index" class="sidebar-stack-item @NavActive("BudgetCategories")">
+        <i class="bi bi-tags"></i><span>Budget Categories</span>
+    </a>
+}
+
+@section Styles {
+    @RenderSection("Styles", required: false)
+}
+
+@section Scripts {
+    @RenderSection("Scripts", required: false)
+}
+
+@RenderBody()

@@ -1,0 +1,403 @@
+
+@model BachpanSchool.Models.TeacherAttendance
+
+@{
+    ViewData["Title"] = "Delete Teacher Attendance";
+}
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- Teacher Module Sidebar -->
+
+        <!-- Main Content -->
+        <main class="teacher-content">
+
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+                    <h2 class="fw-bold mb-1">Delete Teacher Attendance</h2>
+                    <p class="text-muted mb-0">
+                        Review the attendance record before deleting.
+                    </p>
+                </div>
+
+                <a asp-action="Index"
+                   asp-route-date="@Model.AttendanceDate.ToString("yyyy-MM-dd")"
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>
+                    Back to Attendance
+                </a>
+
+            </div>
+
+            <!-- Warning -->
+            <div class="alert alert-danger d-flex align-items-center gap-3 mb-4">
+                <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+
+                <div>
+                    <strong>Are you sure?</strong>
+                    <div class="small">
+                        This attendance record will be permanently deleted.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Details -->
+            <div class="assignment-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h5 class="fw-bold mb-1">
+                            <i class="bi bi-calendar-check me-2"></i>
+                            Attendance Details
+                        </h5>
+                        <p class="text-muted mb-0">
+                            Review the following information before confirming deletion.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="row g-4">
+
+                        <!-- Teacher -->
+                        <div class="col-md-6">
+                            <label class="detail-label">Teacher Name</label>
+
+                            <div class="detail-value">
+                                @(Model.Teacher?.TeacherName ?? "N/A")
+                            </div>
+                        </div>
+
+                        <!-- Attendance Date -->
+                        <div class="col-md-6">
+                            <label class="detail-label">Attendance Date</label>
+
+                            <div class="detail-value">
+                                @Model.AttendanceDate.ToString("dd MMM yyyy")
+                            </div>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="col-md-6">
+                            <label class="detail-label">Attendance Status</label>
+
+                            <div class="detail-value">
+
+                                @if (Model.Status == "PRESENT")
+                                {
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>
+                                        PRESENT
+                                    </span>
+                                }
+                                else if (Model.Status == "ABSENT")
+                                {
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-x-circle-fill me-1"></i>
+                                        ABSENT
+                                    </span>
+                                }
+                                else if (Model.Status == "LEAVE")
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="bi bi-calendar-minus-fill me-1"></i>
+                                        LEAVE
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        @(Model.Status ?? "N/A")
+                                    </span>
+                                }
+
+                            </div>
+                        </div>
+
+                        <!-- Recorded By -->
+                        <div class="col-md-6">
+                            <label class="detail-label">Recorded By</label>
+
+                            <div class="detail-value">
+                                @(Model.RecordedByNavigation != null
+                                    ? Model.RecordedByNavigation.Username
+                                    : "N/A")
+                            </div>
+                        </div>
+
+                        <!-- Remarks -->
+                        <div class="col-12">
+                            <label class="detail-label">Remarks</label>
+
+                            <div class="detail-value remarks-value">
+                                @(string.IsNullOrWhiteSpace(Model.Remarks)
+                                    ? "No remarks available"
+                                    : Model.Remarks)
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Confirmation Buttons -->
+            <div class="delete-actions mt-4">
+
+                <form asp-action="DeleteConfirmed" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" asp-for="AttendanceId" />
+
+                    <button type="submit" class="btn btn-danger px-4">
+                        <i class="bi bi-trash-fill me-1"></i>
+                        Confirm Delete
+                    </button>
+                </form>
+
+                <a asp-action="Index"
+                   asp-route-date="@Model.AttendanceDate.ToString("yyyy-MM-dd")"
+                   class="btn btn-light border px-4">
+                    <i class="bi bi-x-circle me-1"></i>
+                    Cancel
+                </a>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<style>
+
+    /* Main Layout */
+    .teacher-page {
+        padding: 28px;
+        background: #f5f7fb;
+        min-height: 100vh;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    /* Sidebar */
+    .teacher-page .teacher-sidebar {
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        min-height: 570px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .teacher-brand {
+        padding-bottom: 25px;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+        margin-bottom: 25px;
+    }
+
+    .teacher-brand small {
+        color: #b9c8dc;
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        font-weight: 700;
+    }
+
+    .teacher-sidebar-label {
+        color: #9eafc6;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.3px;
+        margin-bottom: 13px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 7px;
+        width: 100%;
+        min-height: 70px;
+        padding: 12px 15px;
+        margin-bottom: 8px;
+        border-radius: 10px;
+        color: #d9e2ef;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        transition: all .2s ease;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav i {
+        font-size: 19px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav:hover,
+    .teacher-page .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: #fff;
+    }
+
+    /* Main Content */
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .teacher-content h2 {
+        color: #1F3657;
+        font-size: 25px;
+    }
+
+    /* Details Panel */
+    .assignment-panel {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 4px 18px rgba(31,54,87,.07);
+        overflow: hidden;
+    }
+
+    .panel-heading {
+        padding: 22px 26px;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .panel-heading h5 {
+        color: #1F3657;
+    }
+
+    .panel-heading p {
+        font-size: 13px;
+    }
+
+    .panel-body {
+        padding: 26px;
+    }
+
+    .detail-label {
+        display: block;
+        color: #77849a;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        margin-bottom: 9px;
+    }
+
+    .detail-value {
+        color: #26374e;
+        font-size: 15px;
+        font-weight: 600;
+        background: #f7f9fc;
+        border: 1px solid #edf0f5;
+        border-radius: 9px;
+        padding: 13px 15px;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+    }
+
+    .remarks-value {
+        font-weight: 400;
+        min-height: 65px;
+        white-space: pre-wrap;
+    }
+
+    .detail-value .badge {
+        font-size: 11px;
+        padding: 7px 11px;
+        letter-spacing: .4px;
+    }
+
+    /* Delete Actions */
+    .delete-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .delete-actions form {
+        margin: 0;
+    }
+
+    .delete-actions .btn {
+        min-height: 43px;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    .delete-actions .btn-danger {
+        background: #dc3545;
+        border-color: #dc3545;
+    }
+
+    .delete-actions .btn-danger:hover {
+        background: #bb2d3b;
+        border-color: #bb2d3b;
+    }
+
+    /* Responsive */
+    @@media (max-width: 850px) {
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-page .teacher-sidebar {
+            min-height: auto;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            width: 50%;
+            min-height: 55px;
+            flex-direction: row;
+            align-items: center;
+        }
+
+    }
+
+    @@media (max-width: 600px) {
+
+        .teacher-page {
+            padding: 15px;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .panel-heading,
+        .panel-body {
+            padding: 18px;
+        }
+
+        .teacher-content h2 {
+            font-size: 21px;
+        }
+
+        .delete-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .delete-actions form,
+        .delete-actions form button,
+        .delete-actions > a {
+            width: 100%;
+        }
+
+    }
+
+</style>

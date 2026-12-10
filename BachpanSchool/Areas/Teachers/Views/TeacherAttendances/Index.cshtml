@@ -1,0 +1,970 @@
+
+@model IEnumerable<BachpanSchool.Models.TeacherAttendance>
+
+@using System
+@using System.Linq
+@using System.Collections.Generic
+
+@{
+    ViewData["Title"] = "Teacher Attendance";
+
+    var attendanceRecords = Model?.ToList()
+        ?? new List<BachpanSchool.Models.TeacherAttendance>();
+
+    int presentCount = (int)(ViewBag.PresentCount ?? 0);
+    int absentCount = (int)(ViewBag.AbsentCount ?? 0);
+    int leaveCount = (int)(ViewBag.LeaveCount ?? 0);
+    int totalTeachers = (int)(ViewBag.TotalTeachers ?? 0);
+
+    var attendanceDate = ViewBag.AttendanceDate?.ToString()
+        ?? DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<style>
+    /* SUMMARY CARDS */
+    .attendance-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 23px;
+    }
+
+    .attendance-summary-card {
+        background: white;
+        border-radius: 12px;
+        padding: 19px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        box-shadow: 0 2px 10px rgba(31,54,87,.04);
+    }
+
+    .attendance-summary-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        font-size: 21px;
+    }
+
+    .attendance-total {
+        background: #E9F0FB;
+        color: #315D9A;
+    }
+
+    .attendance-present {
+        background: #E5F6EC;
+        color: #21834C;
+    }
+
+    .attendance-absent {
+        background: #FDEBEC;
+        color: #D52B32;
+    }
+
+    .attendance-leave {
+        background: #FFF1E5;
+        color: #D47A22;
+    }
+
+    .attendance-summary-number {
+        font-size: 23px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #263449;
+    }
+
+    .attendance-summary-label {
+        color: #8792A1;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    /* MAIN ATTENDANCE CARD */
+    .attendance-roster {
+        background: white;
+        border-radius: 13px;
+        box-shadow: 0 2px 12px rgba(31,54,87,.05);
+        overflow: hidden;
+    }
+
+    .attendance-roster-header {
+        padding: 20px 22px;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+    .attendance-roster-header h4 {
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 5px;
+        color: #263449;
+    }
+
+    .attendance-roster-header p {
+        font-size: 12px;
+        color: #8994A3;
+        margin: 0;
+    }
+
+    /* DATE FILTER */
+    .attendance-filter {
+        background: #F7F8FA;
+        border: 1px solid #E9EDF2;
+        border-radius: 10px;
+        padding: 17px;
+        margin-bottom: 20px;
+    }
+
+    .attendance-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 15px;
+        align-items: end;
+    }
+
+    .attendance-filter label {
+        display: block;
+        color: #526176;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .attendance-filter input {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        border: 1px solid #DCE2EA;
+        border-radius: 7px;
+        background: white;
+        color: #263449;
+        font-size: 13px;
+        outline: none;
+    }
+
+    .attendance-filter input:focus {
+        border-color: #527DB5;
+        box-shadow: 0 0 0 3px rgba(82,125,181,.12);
+    }
+
+    .btn-attendance-filter,
+    .btn-save-attendance {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: none;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+    .btn-attendance-filter {
+        background: #1F3657;
+        color: white;
+        min-height: 42px;
+    }
+
+    .btn-attendance-filter:hover {
+        background: #142842;
+        color: white;
+    }
+
+    /* ATTENDANCE TABLE */
+    .attendance-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .attendance-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 950px;
+    }
+
+    .attendance-table th {
+        background: #F7F8FA;
+        color: #7D8999;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        padding: 13px 12px;
+        text-align: left;
+        white-space: nowrap;
+        border-bottom: 1px solid #E9EDF2;
+    }
+
+    .attendance-table td {
+        padding: 14px 12px;
+        font-size: 12px;
+        color: #46546A;
+        border-bottom: 1px solid #F0F2F5;
+        vertical-align: middle;
+    }
+
+    .attendance-table tbody tr:hover {
+        background: #FAFBFD;
+    }
+
+    .attendance-teacher {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .attendance-avatar {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        border-radius: 50%;
+        background: #E9F0FB;
+        color: #315D9A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .attendance-teacher-name {
+        font-weight: 700;
+        color: #263449;
+        font-size: 12px;
+    }
+
+    .attendance-teacher-code {
+        font-size: 10px;
+        color: #929DAB;
+        margin-top: 3px;
+    }
+
+    /* ATTENDANCE STATUS */
+    .attendance-status-options {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .attendance-status-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        margin: 0;
+    }
+
+    .attendance-status-option input {
+        accent-color: #1F3657;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    .status-present {
+        color: #21834C;
+    }
+
+    .status-absent {
+        color: #D52B32;
+    }
+
+    .status-leave {
+        color: #C47A26;
+    }
+
+    .attendance-remarks {
+        width: 145px;
+        min-width: 125px;
+        padding: 8px 10px;
+        border: 1px solid #DCE2EA;
+        border-radius: 7px;
+        font-size: 11px;
+        outline: none;
+    }
+
+    .attendance-remarks:focus {
+        border-color: #527DB5;
+        box-shadow: 0 0 0 3px rgba(82,125,181,.10);
+    }
+
+    /* ROW ACTIONS */
+    .attendance-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .attendance-action-btn {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        text-decoration: none;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    .attendance-action-text {
+        width: auto;
+        min-width: 32px;
+        padding: 0 9px;
+        gap: 5px;
+        white-space: nowrap;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .attendance-details {
+        background: #EAF1FA;
+        color: #315D9A;
+    }
+
+    .attendance-edit {
+        background: #FFF3E5;
+        color: #C47A26;
+    }
+
+    .attendance-create {
+        background: #E5F6EC;
+        color: #21834C;
+    }
+
+    .attendance-history {
+        background: #EAF1FA;
+        color: #315D9A;
+    }
+
+    .attendance-action-btn:hover {
+        filter: brightness(.94);
+        color: inherit;
+    }
+
+    /* PAGE HEADING BUTTONS */
+    .heading-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .btn-back-teacher,
+    .btn-add-assignment,
+    .btn-attendance-history {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        min-height: 42px;
+        border-radius: 8px;
+        text-decoration: none !important;
+        font-size: 13px;
+        font-weight: 600;
+        transition: .2s;
+        white-space: nowrap;
+    }
+
+    .btn-back-teacher {
+        background: #F0F2F5;
+        color: #526176 !important;
+        border: 1px solid #E1E6ED;
+    }
+
+    .btn-back-teacher:hover {
+        background: #E4E8EE;
+        color: #1F3657 !important;
+    }
+
+    .btn-add-assignment {
+        background: #E5252A;
+        color: #FFFFFF !important;
+        border: 1px solid #E5252A;
+    }
+
+    .btn-add-assignment:hover {
+        background: #C91D23;
+        border-color: #C91D23;
+        color: #FFFFFF !important;
+    }
+
+    .btn-attendance-history {
+        background: #EAF1FA;
+        color: #315D9A !important;
+        border: 1px solid #EAF1FA;
+    }
+
+    .btn-attendance-history:hover {
+        background: #DCE8F7;
+        color: #1F3657 !important;
+    }
+
+    /* TABLE FOOTER */
+    .attendance-table-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 17px 22px;
+        border-top: 1px solid #EDF0F4;
+    }
+
+    .attendance-date-label {
+        color: #8792A1;
+        font-size: 11px;
+    }
+
+    .btn-save-attendance {
+        background: #E5252A;
+        color: white;
+    }
+
+    .btn-save-attendance:hover {
+        background: #C91D23;
+        color: white;
+    }
+
+    /* EMPTY STATE */
+    .attendance-empty-state {
+        text-align: center;
+        padding: 38px 15px;
+        color: #8994A3;
+        font-size: 13px;
+    }
+
+    .attendance-empty-state i {
+        display: block;
+        font-size: 32px;
+        margin-bottom: 10px;
+        color: #B9C3D0;
+    }
+
+    /* ALERTS */
+    .attendance-alert {
+        border-radius: 9px;
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    /* ATTENDANCE SIDEBAR */
+    .teacher-page {
+        padding: 28px !important;
+        min-height: 100vh;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+        min-height: auto;
+    }
+
+    .teacher-page .teacher-sidebar {
+        width: 100%;
+        min-height: 570px;
+        box-sizing: border-box;
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+        overflow: hidden;
+    }
+
+    .teacher-page .teacher-sidebar .school-brand {
+        padding: 5px 10px 24px;
+        margin-bottom: 18px;
+    }
+
+    .teacher-page .teacher-sidebar .sidebar-label {
+        margin: 12px 14px 14px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 88px;
+        box-sizing: border-box;
+        padding: 18px 16px;
+        margin: 0 0 12px;
+        color: #E0E8F2;
+        background: transparent;
+        border-radius: 13px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        min-width: 22px;
+        font-size: 21px;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav:hover {
+        background: rgba(255,255,255,.10);
+        color: white;
+    }
+
+    .teacher-page .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: white;
+        border-radius: 13px;
+    }
+
+    .teacher-page .teacher-content {
+        min-width: 0;
+        padding: 0;
+    }
+
+    /* RESPONSIVE */
+    @@media (max-width: 1100px) {
+        .attendance-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .teacher-page {
+            padding: 20px !important;
+        }
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .teacher-page .teacher-sidebar {
+            width: 100%;
+            min-height: auto;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            display: inline-flex;
+            width: calc(50% - 8px);
+            vertical-align: top;
+        }
+
+        .attendance-filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .btn-attendance-filter {
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .teacher-page {
+            padding: 15px 9px !important;
+        }
+
+        .teacher-page .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .attendance-summary {
+            grid-template-columns: 1fr;
+        }
+
+        .attendance-roster-header {
+            padding: 16px;
+        }
+
+        .attendance-table-footer {
+            padding: 15px;
+        }
+
+        .btn-save-attendance {
+            width: 100%;
+        }
+
+        .heading-actions {
+            justify-content: flex-start;
+        }
+
+        .heading-actions a {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="teacher-page">
+    <div class="teacher-layout">
+
+        <!-- SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="teacher-content">
+
+            <!-- SUCCESS MESSAGE -->
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show attendance-alert">
+                    <i class="bi bi-check-circle me-2"></i>
+                    @TempData["SuccessMessage"]
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            }
+
+            <!-- ERROR MESSAGE -->
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show attendance-alert">
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    @TempData["ErrorMessage"]
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+                </div>
+            }
+
+            <!-- PAGE HEADING -->
+            <div class="page-heading">
+
+                <div>
+                    <h2>Teacher Attendance</h2>
+                    <p>Manage daily attendance and individual teacher records.</p>
+                </div>
+
+                <div class="heading-actions">
+
+                    <a asp-controller="Teachers"
+                       asp-action="Index"
+                       class="btn-back-teacher">
+                        <i class="bi bi-arrow-left"></i>
+                        Back to Teacher Management
+                    </a>
+
+                    <a asp-controller="TeacherAttendances"
+                       asp-action="History"
+                       class="btn-attendance-history">
+                        <i class="bi bi-clock-history"></i>
+                        Attendance History
+                    </a>
+
+                    <a asp-controller="TeacherAttendances"
+                       asp-action="Create"
+                       class="btn-add-assignment">
+                        <i class="bi bi-plus-lg"></i>
+                        Individual Record
+                    </a>
+
+                </div>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="attendance-summary">
+
+                <div class="attendance-summary-card">
+                    <div class="attendance-summary-icon attendance-total">
+                        <i class="bi bi-people"></i>
+                    </div>
+
+                    <div>
+                        <div class="attendance-summary-number">@totalTeachers</div>
+                        <div class="attendance-summary-label">Total Teachers</div>
+                    </div>
+                </div>
+
+                <div class="attendance-summary-card">
+                    <div class="attendance-summary-icon attendance-present">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+
+                    <div>
+                        <div class="attendance-summary-number">@presentCount</div>
+                        <div class="attendance-summary-label">Present Teachers</div>
+                    </div>
+                </div>
+
+                <div class="attendance-summary-card">
+                    <div class="attendance-summary-icon attendance-absent">
+                        <i class="bi bi-x-circle"></i>
+                    </div>
+
+                    <div>
+                        <div class="attendance-summary-number">@absentCount</div>
+                        <div class="attendance-summary-label">Absent Teachers</div>
+                    </div>
+                </div>
+
+                <div class="attendance-summary-card">
+                    <div class="attendance-summary-icon attendance-leave">
+                        <i class="bi bi-calendar-minus"></i>
+                    </div>
+
+                    <div>
+                        <div class="attendance-summary-number">@leaveCount</div>
+                        <div class="attendance-summary-label">Teachers on Leave</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ATTENDANCE ROSTER -->
+            <div class="attendance-roster">
+
+                <div class="attendance-roster-header">
+                    <h4>Daily Attendance Overview</h4>
+                    <p>View and manage attendance records for all active teachers.</p>
+                </div>
+
+                <div class="assignment-panel active">
+
+                    <!-- DATE FILTER -->
+                    <div class="attendance-filter">
+
+                        <form asp-controller="TeacherAttendances"
+                              asp-action="Index"
+                              method="get">
+
+                            <div class="attendance-filter-grid">
+
+                                <div>
+                                    <label for="attendanceDate">
+                                        <i class="bi bi-calendar3 me-1"></i>
+                                        Select Attendance Date
+                                    </label>
+
+                                    <input type="date"
+                                           id="attendanceDate"
+                                           name="date"
+                                           value="@attendanceDate"
+                                           onchange="this.form.submit()" />
+                                </div>
+
+                            </div>
+                        </form>
+
+                    </div>
+
+                    <!-- DAILY ATTENDANCE FORM -->
+                    <form asp-controller="TeacherAttendances"
+                          asp-action="SaveAttendance"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="attendanceDate"
+                               value="@attendanceDate" />
+
+                        <div class="attendance-table-wrapper">
+
+                            <table class="attendance-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Teacher</th>
+                                        <th>Attendance Status</th>
+                                        <th>Remarks</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    @if (!attendanceRecords.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="5">
+                                                <div class="attendance-empty-state">
+                                                    <i class="bi bi-calendar-x"></i>
+                                                    No active teachers found for attendance.
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @for (int i = 0; i < attendanceRecords.Count; i++)
+                                        {
+                                            var item = attendanceRecords[i];
+
+                                            var teacherName =
+                                                item.Teacher?.TeacherName ?? "Teacher";
+
+                                            var initials = string.Join("",
+                                                teacherName.Split(
+                                                    ' ',
+                                                    StringSplitOptions.RemoveEmptyEntries)
+                                                .Take(2)
+                                                .Select(n => n.Substring(0, 1).ToUpper()));
+
+                                            <tr>
+
+                                                <td>@(i + 1)</td>
+
+                                                <!-- TEACHER -->
+                                                <td>
+                                                    <div class="attendance-teacher">
+
+                                                        <div class="attendance-avatar">
+                                                            @(string.IsNullOrWhiteSpace(initials)
+                                                                ? "T" : initials)
+                                                        </div>
+
+                                                        <div>
+                                                            <div class="attendance-teacher-name">
+                                                                @teacherName
+                                                            </div>
+
+                                                            <div class="attendance-teacher-code">
+                                                                Code: @(item.Teacher?.TeacherCode ?? "-")
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+
+                                                    <input type="hidden"
+                                                           name="teacherIds[@i]"
+                                                           value="@item.TeacherId" />
+                                                </td>
+
+                                                <!-- STATUS -->
+                                                <td>
+                                                    <div class="attendance-status-options">
+
+                                                        <label class="attendance-status-option status-present">
+                                                            <input type="radio"
+                                                                   name="statuses[@i]"
+                                                                   value="PRESENT"
+                                                                   checked="@(item.Status == "PRESENT")" />
+                                                            Present
+                                                        </label>
+
+                                                        <label class="attendance-status-option status-absent">
+                                                            <input type="radio"
+                                                                   name="statuses[@i]"
+                                                                   value="ABSENT"
+                                                                   checked="@(item.Status == "ABSENT")" />
+                                                            Absent
+                                                        </label>
+
+                                                        <label class="attendance-status-option status-leave">
+                                                            <input type="radio"
+                                                                   name="statuses[@i]"
+                                                                   value="LEAVE"
+                                                                   checked="@(item.Status == "LEAVE")" />
+                                                            Leave
+                                                        </label>
+
+                                                    </div>
+                                                </td>
+
+                                                <!-- REMARKS -->
+                                                <td>
+                                                    <input type="text"
+                                                           name="remarks[@i]"
+                                                           value="@item.Remarks"
+                                                           class="attendance-remarks"
+                                                           placeholder="Optional remarks" />
+                                                </td>
+
+                                                <!-- ACTIONS -->
+                                                <td>
+                                                    <div class="attendance-actions">
+
+                                                        @if (item.AttendanceId > 0)
+                                                        {
+                                                            <a asp-action="Details"
+                                                               asp-route-id="@item.AttendanceId"
+                                                               class="attendance-action-btn attendance-details"
+                                                               title="View Details">
+                                                                <i class="bi bi-eye"></i>
+                                                            </a>
+
+                                                            <a asp-action="Edit"
+                                                               asp-route-id="@item.AttendanceId"
+                                                               class="attendance-action-btn attendance-edit"
+                                                               title="Edit Attendance">
+                                                                <i class="bi bi-pencil"></i>
+                                                            </a>
+                                                        }
+                                                        else
+                                                        {
+                                                            <a asp-action="Create"
+                                                               asp-route-teacherId="@item.TeacherId"
+                                                               class="attendance-action-btn attendance-create attendance-action-text"
+                                                               title="Mark Individual Attendance">
+                                                                <i class="bi bi-plus-circle"></i>
+                                                                Mark Individually
+                                                            </a>
+                                                        }
+
+                                                        <a asp-action="History"
+                                                           asp-route-teacherId="@item.TeacherId"
+                                                           class="attendance-action-btn attendance-history"
+                                                           title="View Teacher Attendance History">
+                                                            <i class="bi bi-clock-history"></i>
+                                                        </a>
+
+                                                    </div>
+                                                </td>
+
+                                            </tr>
+                                        }
+                                    }
+
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- TABLE FOOTER -->
+                        @if (attendanceRecords.Any())
+                        {
+                            <div class="attendance-table-footer">
+
+                                <div class="attendance-date-label">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    Attendance Date:
+                                    <strong>@attendanceDate</strong>
+                                </div>
+
+                                <button type="submit" class="btn-save-attendance">
+                                    <i class="bi bi-check-circle"></i>
+                                    Save Attendance
+                                </button>
+
+                            </div>
+                        }
+
+                    </form>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>

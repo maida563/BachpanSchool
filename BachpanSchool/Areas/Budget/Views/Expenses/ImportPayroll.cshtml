@@ -1,0 +1,92 @@
+@model PayrollImportViewModel
+@{
+    ViewData["Title"] = "Post Teacher Salaries";
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Post Teacher Salaries to Expenses</h2>
+        <p class="text-muted">Salaries marked <strong>Paid</strong> in Teacher &rsaquo; Payroll become Salary expenses here, so the budget shows the real amount used. Each salary can be posted only once.</p>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <select name="academicYearId" asp-items="Model.Years" class="form-select" onchange="this.form.submit()"></select>
+    </form>
+</div>
+
+<partial name="_Alerts" />
+
+@if (!Model.Rows.Any())
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-check2-circle fs-2 d-block mb-2"></i>
+            Nothing to post. All paid salaries for this year are already in expenses.
+            <div class="mt-3">
+                <a asp-area="Teachers" asp-controller="TeacherPayrolls" asp-action="Index" class="btn btn-outline-primary btn-sm">Open Teacher Payroll</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <form asp-action="ImportPayroll" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="academicYearId" value="@Model.AcademicYearId" />
+
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+                <div>
+                    <label class="form-label fw-semibold">Charge to Budget</label>
+                    <select name="budgetId" asp-items="Model.Budgets" class="form-select" style="min-width:280px">
+                        <option value="">-- Not charged to a budget --</option>
+                    </select>
+                </div>
+                <div class="text-muted small">Selected: <strong id="selCount">@Model.Rows.Count</strong> · Rs. <strong id="selTotal">@Model.Rows.Sum(r => r.NetSalary).ToString("N0")</strong></div>
+                <button type="submit" class="btn btn-primary ms-auto"><i class="bi bi-upload me-1"></i>Post Selected Salaries</button>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:40px"><input type="checkbox" class="form-check-input" id="checkAll" checked /></th>
+                            <th>Teacher</th>
+                            <th>Salary Month</th>
+                            <th>Paid On</th>
+                            <th class="text-end">Net Salary</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr>
+                                <td><input type="checkbox" class="form-check-input row-check" name="selectedPayrollIds" value="@r.PayrollId" data-amount="@r.NetSalary.ToString(System.Globalization.CultureInfo.InvariantCulture)" checked /></td>
+                                <td class="fw-semibold">@r.TeacherName</td>
+                                <td>@r.SalaryMonth.ToString("MMMM yyyy")</td>
+                                <td>@(r.PaidDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                                <td class="text-end amount">Rs. @r.NetSalary.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const all = document.getElementById('checkAll');
+            const rows = Array.from(document.querySelectorAll('.row-check'));
+            function update() {
+                const sel = rows.filter(r => r.checked);
+                document.getElementById('selCount').textContent = sel.length;
+                document.getElementById('selTotal').textContent = Math.round(sel.reduce((s, r) => s + parseFloat(r.dataset.amount), 0)).toLocaleString('en-PK');
+            }
+            if (all) all.addEventListener('change', () => { rows.forEach(r => r.checked = all.checked); update(); });
+            rows.forEach(r => r.addEventListener('change', update));
+        })();
+    </script>
+}

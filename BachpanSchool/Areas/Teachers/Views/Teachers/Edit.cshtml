@@ -1,0 +1,172 @@
+
+@model BachpanSchool.Models.Teacher
+
+@{
+    ViewData["Title"] = "Edit Teacher";
+}
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+
+        <main class="teacher-content">
+
+            <div class="page-heading">
+                <h2>Edit Teacher</h2>
+                <p>Update teacher personal information and employment details.</p>
+            </div>
+
+            <div class="teacher-form-card">
+
+                <div class="teacher-card-header">
+                    <h4>
+                        <i class="bi bi-pencil-square me-2"></i>
+                        Update Teacher Information
+                    </h4>
+                    <p>Modify the information below and save your changes.</p>
+                </div>
+
+                <div class="teacher-card-body">
+
+                    <form asp-action="Edit"
+                          asp-route-id="@Model.TeacherId"
+                          method="post">
+
+                        <input type="hidden" asp-for="TeacherId" />
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3"></div>
+
+                        <h5 class="teacher-section-title">
+                            <i class="bi bi-person-lines-fill me-2"></i>
+                            Personal Information
+                        </h5>
+
+                        <div class="row">
+
+                            <div class="col-md-6 teacher-field">
+                                <label asp-for="TeacherCode"></label>
+                                <input asp-for="TeacherCode" class="form-control" />
+                                <span asp-validation-for="TeacherCode" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6 teacher-field">
+                                <label asp-for="TeacherName"></label>
+                                <input asp-for="TeacherName" class="form-control" />
+                                <span asp-validation-for="TeacherName" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6 teacher-field">
+                                <label asp-for="FatherName"></label>
+                                <input asp-for="FatherName" class="form-control" />
+                                <span asp-validation-for="FatherName" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6 teacher-field">
+                                <label asp-for="Cnic"></label>
+                                <input asp-for="Cnic" class="form-control" data-format="cnic" maxlength="15" inputmode="numeric" placeholder="XXXXX-XXXXXXX-X" pattern="\d{5}-\d{7}-\d{1}" title="CNIC must be in format XXXXX-XXXXXXX-X" />
+                                <span asp-validation-for="Cnic" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6 teacher-field">
+                                <label asp-for="Phone"></label>
+                                <input asp-for="Phone" class="form-control" data-format="phone" maxlength="11" inputmode="numeric" placeholder="03XXXXXXXXX" pattern="03\d{9}" title="Enter a valid phone number like 03XXXXXXXXX" required />
+                                <span asp-validation-for="Phone" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-6 teacher-field">
+                                <label asp-for="JoiningDate"></label>
+                                <input asp-for="JoiningDate" type="date" class="form-control" />
+                                <span asp-validation-for="JoiningDate" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-12 teacher-field">
+                                <label asp-for="Address"></label>
+                                <textarea asp-for="Address" class="form-control" rows="3"></textarea>
+                                <span asp-validation-for="Address" class="text-danger validation-message"></span>
+                            </div>
+
+                        </div>
+
+                        <h5 class="teacher-section-title mt-4">
+                            <i class="bi bi-wallet2 me-2"></i>
+                            Salary and Employment Policy
+                        </h5>
+
+                        <div class="row">
+
+                            <div class="col-md-4 teacher-field">
+                                <label asp-for="MonthlySalary"></label>
+                                <input asp-for="MonthlySalary"
+                                       type="number" min="0" step="0.01"
+                                       class="form-control" />
+                                <span asp-validation-for="MonthlySalary" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-4 teacher-field">
+                                <label asp-for="AttendanceBonus"></label>
+                                <input asp-for="AttendanceBonus"
+                                       type="number" min="0" step="0.01"
+                                       class="form-control" />
+                                <span asp-validation-for="AttendanceBonus" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="col-md-4 teacher-field">
+                                <label asp-for="ResignationPenalty"></label>
+                                <input asp-for="ResignationPenalty"
+                                       type="number" min="0" step="0.01"
+                                       class="form-control" />
+                                <span asp-validation-for="ResignationPenalty" class="text-danger validation-message"></span>
+                            </div>
+
+                        </div>
+
+                        <h5 class="teacher-section-title mt-4">
+                            <i class="bi bi-toggle-on me-2"></i>
+                            Employment Status
+                        </h5>
+
+                        <div class="teacher-field">
+                            <label class="form-label">Current Status</label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   value="@Model.CurrentStatus"
+                                   readonly />
+
+                            <small class="text-muted">
+                                To change a teacher's employment status,
+                                use the Teacher Status History module.
+                            </small>
+                        </div>
+
+                        <div class="teacher-actions">
+
+                            <button type="submit" class="btn-teacher-primary">
+                                <i class="bi bi-check-circle"></i>
+                                Update Teacher
+                            </button>
+
+                            <a asp-action="Index" class="btn-teacher-secondary">
+                                <i class="bi bi-x-circle"></i>
+                                Cancel
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

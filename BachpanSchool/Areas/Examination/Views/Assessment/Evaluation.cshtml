@@ -1,0 +1,501 @@
+﻿@model BachpanSchool.Areas.Examination.ViewModels.ClassEvaluationViewModel
+@using System.Text.Json
+@using BachpanSchool.Areas.Examination.Models
+@{
+    Layout = null;
+    ViewData["Title"] = "AI Class Performance Evaluation";
+
+    var chartClasses = Model.RankedClasses
+        .OrderBy(c => c.DisplayOrder)
+        .ToList();
+
+    var chartLabelsJson = JsonSerializer.Serialize(chartClasses.Select(c => c.ClassName));
+    var chartAvgDataJson = JsonSerializer.Serialize(chartClasses.Select(c => c.EvaluatedStudentsCount > 0 ? c.AveragePercentage : 0m));
+    var chartPassRateDataJson = JsonSerializer.Serialize(chartClasses.Select(c => c.EvaluatedStudentsCount > 0 ? c.PassRatePercentage : 0m));
+    var chartPassCountsJson = JsonSerializer.Serialize(chartClasses.Select(c => $"{c.PassedStudentsCount}/{c.EvaluatedStudentsCount}"));
+
+    var avgColorsJson = JsonSerializer.Serialize(chartClasses.Select(c =>
+        c.EvaluatedStudentsCount == 0 ? "#cbd5e1" :
+        c.AveragePercentage >= 75m ? "#16a34a" :
+        c.AveragePercentage >= 55m ? "#2563eb" : "#dc2626"
+    ));
+
+    var passColorsJson = JsonSerializer.Serialize(chartClasses.Select(c =>
+        c.EvaluatedStudentsCount == 0 ? "#cbd5e1" :
+        c.PassRatePercentage >= 80m ? "#0d9488" :
+        c.PassRatePercentage >= 50m ? "#f59e0b" : "#e11d48"
+    ));
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bachpan School</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+            body {
+                background-color: #f4f7fa;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                margin: 0;
+            }
+
+            .top-navbar {
+                background-color: #001f3f;
+                padding: 12px 32px;
+                color: #ffffff;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                box-shadow: 0 2px 10px rgba(0, 31, 63, 0.25);
+            }
+
+            .nav-btn-back {
+                background-color: #003366;
+                color: #ffffff;
+                border: 1px solid #1a4d80;
+                border-radius: 8px;
+                padding: 6px 16px;
+                text-decoration: none;
+                font-size: 14px;
+                transition: all 0.2s ease;
+            }
+
+                .nav-btn-back:hover {
+                    background-color: #e12529;
+                    border-color: #e12529;
+                    color: #ffffff;
+                }
+
+            .eval-card {
+                background: #ffffff;
+                border-radius: 14px;
+                padding: 24px;
+                border: 1px solid #cbd5e1;
+                box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+            }
+
+            .best-card {
+                border-top: 5px solid #16a34a;
+            }
+
+            .weak-card {
+                border-top: 5px solid #dc2626;
+            }
+
+            .ai-box {
+                background: linear-gradient(135deg, #001f3f 0%, #192a46 100%);
+                color: #ffffff;
+                border-radius: 14px;
+                padding: 24px;
+            }
+
+            .chart-wrapper {
+                position: relative;
+                height: 310px;
+                width: 100%;
+            }
+
+            .legend-dot {
+                display: inline-block;
+                width: 10px;
+                height: 10px;
+                border-radius: 3px;
+                margin-right: 4px;
+            }
+
+            footer {
+                margin-top: auto;
+                background: #ffffff;
+            }
+    </style>
+</head>
+<body>
+
+    <header class="top-navbar">
+        <div class="d-flex align-items-center gap-3">
+            <a asp-action="Dashboard" class="nav-btn-back">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+            <div class="vr bg-secondary opacity-50 mx-1" style="height: 24px;"></div>
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-stars text-warning me-1"></i> AI Class Performance Evaluation</h5>
+                    <span class="badge bg-danger" style="font-size: 10px;">AI AUTOMATION</span>
+                </div>
+                <small class="text-white-50" style="font-size: 11px;">Cross-class academic comparison, subject diagnostics & ranking</small>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid px-4 py-4">
+
+        <!-- FILTER BAR -->
+        <div class="eval-card mb-4 py-3">
+            <form method="get" asp-action="Evaluation" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary mb-1">Academic Year</label>
+                    <select name="academicYearId" class="form-select form-select-sm fw-semibold" onchange="this.form.submit()">
+                        @foreach (var yr in Model.AvailableYears)
+                        {
+                            <option value="@yr.Value" selected="@yr.Selected">@yr.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-secondary mb-1">Evaluation Scope</label>
+                    <select name="scope" class="form-select form-select-sm fw-semibold" onchange="this.form.submit()">
+                        @foreach (var sc in Model.AvailableScopes)
+                        {
+                            <option value="@sc.Value" selected="@sc.Selected">@sc.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5 text-md-end">
+                    <span class="badge bg-light text-dark border px-3 py-2">
+                        Session: <strong>@Model.SelectedYearName</strong> | Classes Evaluated: <strong>@Model.RankedClasses.Count(c => c.EvaluatedStudentsCount > 0) / @Model.RankedClasses.Count</strong>
+                    </span>
+                </div>
+            </form>
+        </div>
+
+        <!-- TOP SUMMARY CARDS: BEST CLASS VS NEEDS ATTENTION -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="eval-card best-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-success px-3 py-1"><i class="bi bi-trophy-fill me-1"></i> Best Performing Class</span>
+                        @if (Model.BestPerformingClass != null)
+                        {
+                            <span class="fw-bold text-success fs-5">@Model.BestPerformingClass.AveragePercentage% Avg</span>
+                        }
+                    </div>
+                    @if (Model.BestPerformingClass != null)
+                    {
+                        <h4 class="fw-bold text-dark mt-2 mb-1">@Model.BestPerformingClass.ClassName</h4>
+                        <p class="text-muted small mb-2">
+                            Pass Rate: <strong>@Model.BestPerformingClass.PassRatePercentage%</strong>
+                            (@Model.BestPerformingClass.PassedStudentsCount of @Model.BestPerformingClass.EvaluatedStudentsCount students passed)
+                        </p>
+                        <div class="small bg-light rounded p-2 border">
+                            <i class="bi bi-check-circle-fill text-success me-1"></i>
+                            Strongest Subject: <strong>@Model.BestPerformingClass.TopSubjectName</strong> (@Model.BestPerformingClass.TopSubjectAverage%)
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0 mt-2">No evaluated exam data available yet for this selection.</p>
+                    }
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="eval-card weak-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-danger px-3 py-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Needs Academic Attention</span>
+                        @if (Model.LowestPerformingClass != null)
+                        {
+                            <span class="fw-bold text-danger fs-5">@Model.LowestPerformingClass.AveragePercentage% Avg</span>
+                        }
+                    </div>
+                    @if (Model.LowestPerformingClass != null)
+                    {
+                        <h4 class="fw-bold text-dark mt-2 mb-1">@Model.LowestPerformingClass.ClassName</h4>
+                        <p class="text-muted small mb-2">
+                            Pass Rate: <strong>@Model.LowestPerformingClass.PassRatePercentage%</strong>
+                            (@Model.LowestPerformingClass.FailedStudentsCount student(s) currently below 40%)
+                        </p>
+                        <div class="small bg-light rounded p-2 border">
+                            <i class="bi bi-arrow-down-circle-fill text-danger me-1"></i>
+                            Weakest Subject: <strong>@Model.LowestPerformingClass.WeakestSubjectName</strong> (@Model.LowestPerformingClass.WeakestSubjectAverage%)
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0 mt-2">No evaluated exam data available yet for this selection.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- SEPARATE BAR CHARTS: 1) CLASS PERFORMANCE & 2) STUDENTS PASS RATE -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+                <div class="eval-card h-100">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 pb-2 border-bottom gap-2">
+                        <div>
+                            <h6 class="fw-bold text-dark mb-0">
+                                <i class="bi bi-bar-chart-fill text-primary me-1"></i> Class Performance (Average %)
+                            </h6>
+                            <small class="text-muted">Mean score percentage per class (@Model.SelectedYearName)</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 small fw-semibold">
+                            <span><span class="legend-dot" style="background:#16a34a;"></span>&ge;75%</span>
+                            <span><span class="legend-dot" style="background:#2563eb;"></span>55–74%</span>
+                            <span><span class="legend-dot" style="background:#dc2626;"></span>&lt;55%</span>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="classAverageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="eval-card h-100">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 pb-2 border-bottom gap-2">
+                        <div>
+                            <h6 class="fw-bold text-dark mb-0">
+                                <i class="bi bi-people-fill text-success me-1"></i> Students Pass Rate (%)
+                            </h6>
+                            <small class="text-muted">Percentage of evaluated students scoring &ge;40%</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 small fw-semibold">
+                            <span><span class="legend-dot" style="background:#0d9488;"></span>&ge;80%</span>
+                            <span><span class="legend-dot" style="background:#f59e0b;"></span>50–79%</span>
+                            <span><span class="legend-dot" style="background:#e11d48;"></span>&lt;50%</span>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="studentPassRateChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI EXECUTIVE INSIGHTS & RECOMMENDATIONS -->
+        <div class="ai-box mb-4 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0 text-warning">
+                    <i class="bi bi-robot me-1"></i> AI Academic Diagnostic Summary
+                </h6>
+                <span class="badge @(Model.IsAiGenerated ? "bg-success" : "bg-secondary")" style="font-size: 11px;">
+                    @(Model.IsAiGenerated ? "LLM Powered" : "Smart Analytics Engine")
+                </span>
+            </div>
+            <p class="mb-3" style="font-size: 14.5px; line-height: 1.6; color: #e2e8f0;">
+                @Model.AiExecutiveSummary
+            </p>
+            @if (Model.AiRecommendations.Any())
+            {
+                <div class="border-top border-secondary pt-3">
+                    <div class="small fw-bold text-uppercase text-info mb-2">Recommended Actions</div>
+                    <ul class="mb-0 ps-3 small" style="color: #cbd5e1; line-height: 1.6;">
+                        @foreach (var rec in Model.AiRecommendations)
+                        {
+                            <li class="mb-1">@rec</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+
+        <!-- RANKED CLASS PERFORMANCE TABLE -->
+        <div class="eval-card p-0 overflow-hidden">
+            <div class="px-4 py-3 text-white d-flex justify-content-between align-items-center" style="background-color: #c62828;">
+                <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-line-fill me-2"></i> Class-by-Class Performance Ranking</h6>
+                <span class="badge bg-white text-danger fw-bold">@Model.RankedClasses.Count Total Classes</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 70px;">Rank</th>
+                            <th>Class</th>
+                            <th class="text-center">Evaluated / Enrolled</th>
+                            <th class="text-center">Average %</th>
+                            <th class="text-center">Pass Rate</th>
+                            <th>Best Subject</th>
+                            <th>Weakest Subject</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Recent Sheet</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cls in Model.RankedClasses)
+                        {
+                            <tr>
+                                <td class="text-center fw-bold">
+                                    @if (cls.EvaluatedStudentsCount > 0 && cls.Rank == 1)
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill"></i> #1</span>
+                                    }
+                                    else
+                                    {
+                                        <span>#@cls.Rank</span>
+                                    }
+                                </td>
+                                <td class="fw-bold text-dark">@cls.ClassName</td>
+                                <td class="text-center">@cls.EvaluatedStudentsCount / @cls.EnrolledStudentsCount</td>
+                                <td class="text-center fw-bold @(cls.EvaluatedStudentsCount == 0 ? "text-muted" : cls.AveragePercentage >= 70 ? "text-success" : cls.AveragePercentage < 50 ? "text-danger" : "text-primary")">
+                                    @(cls.EvaluatedStudentsCount > 0 ? $"{cls.AveragePercentage}%" : "-")
+                                </td>
+                                <td class="text-center">
+                                    @(cls.EvaluatedStudentsCount > 0 ? $"{cls.PassRatePercentage}% ({cls.PassedStudentsCount}/{cls.EvaluatedStudentsCount})" : "-")
+                                </td>
+                                <td>
+                                    @if (cls.EvaluatedStudentsCount > 0)
+                                    {
+                                        <span class="fw-semibold text-success">@cls.TopSubjectName</span>
+                                        <small class="text-muted">(@cls.TopSubjectAverage%)</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (cls.EvaluatedStudentsCount > 0)
+                                    {
+                                        <span class="fw-semibold text-danger">@cls.WeakestSubjectName</span>
+                                        <small class="text-muted">(@cls.WeakestSubjectAverage%)</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge @cls.StatusBadgeClass px-2 py-1">@cls.PerformanceStatus</span>
+                                </td>
+                                <td class="text-center">
+                                    @if (cls.LatestAssessmentType.HasValue && cls.LatestAssessmentType.Value != AssessmentTypeEnum.MONTHLY_TEST)
+                                    {
+                                        <a asp-action="Index"
+                                           asp-route-viewTerm="@cls.LatestAssessmentType.Value"
+                                           asp-route-academicYearId="@Model.AcademicYearId"
+                                           asp-route-classId="@cls.ClassId"
+                                           class="btn btn-outline-danger btn-sm fw-semibold"
+                                           title="Open @cls.LatestAssessmentName">
+                                            View Results
+                                        </a>
+                                    }
+                                    else if (cls.LatestAssessmentId.HasValue)
+                                    {
+                                        <a asp-action="Index"
+                                           asp-route-viewAssessmentId="@cls.LatestAssessmentId.Value"
+                                           asp-route-academicYearId="@Model.AcademicYearId"
+                                           asp-route-classId="@cls.ClassId"
+                                           class="btn btn-outline-danger btn-sm fw-semibold"
+                                           title="Open @cls.LatestAssessmentName">
+                                            View Results
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Index"
+                                           asp-route-academicYearId="@Model.AcademicYearId"
+                                           asp-route-classId="@cls.ClassId"
+                                           class="btn btn-outline-danger btn-sm fw-semibold">
+                                            View Results
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <partial name="_NavyFooter" />
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const labels = @Html.Raw(chartLabelsJson);
+                const avgData = @Html.Raw(chartAvgDataJson);
+                const avgColors = @Html.Raw(avgColorsJson);
+                const passRateData = @Html.Raw(chartPassRateDataJson);
+                const passColors = @Html.Raw(passColorsJson);
+                const passCounts = @Html.Raw(chartPassCountsJson);
+
+                const sharedScales = {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function (val) { return val + '%'; }
+                        },
+                        grid: { color: '#e2e8f0' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { weight: '600', size: 11 } }
+                    }
+                };
+
+                const avgCanvas = document.getElementById('classAverageChart');
+                if (avgCanvas) {
+                    new Chart(avgCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Class Average (%)',
+                                data: avgData,
+                                backgroundColor: avgColors,
+                                borderRadius: 6,
+                                maxBarThickness: 40
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function (ctx) {
+                                            return `Average Score: ${ctx.parsed.y}%`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: sharedScales
+                        }
+                    });
+                }
+
+                const passCanvas = document.getElementById('studentPassRateChart');
+                if (passCanvas) {
+                    new Chart(passCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Pass Rate (%)',
+                                data: passRateData,
+                                backgroundColor: passColors,
+                                borderRadius: 6,
+                                maxBarThickness: 40
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function (ctx) {
+                                            const ratio = passCounts[ctx.dataIndex] || '0/0';
+                                            return `Pass Rate: ${ctx.parsed.y}% (${ratio} passed)`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: sharedScales
+                        }
+                    });
+                }
+            });
+    </script>
+</body>
+</html>

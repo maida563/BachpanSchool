@@ -1,0 +1,79 @@
+@model StockAdjustViewModel
+@{
+    ViewData["Title"] = "Returns & Adjustments";
+    var types = new[]
+    {
+        ("RETURNED", "Returned by student", "Adds back to stock"),
+        ("ISSUED", "Issued (free / staff use)", "Removes from stock"),
+        ("DAMAGED", "Damaged", "Removes from stock"),
+        ("LOST", "Lost", "Removes from stock"),
+        ("ADJUSTMENT", "Adjustment (count correction +)", "Adds to stock")
+    };
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Returns &amp; Adjustments</h2>
+        <p class="text-muted">Record items returned by students, issued, damaged or lost, so the stock count stays correct. Sales are recorded automatically from Student &rsaquo; Purchase Items.</p>
+    </div>
+    <a asp-action="Ledger" class="btn btn-outline-secondary">Stock Ledger</a>
+</div>
+
+<div class="card border-0 shadow-sm col-xl-9">
+    <div class="card-body">
+        <form asp-action="Adjust" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Type</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var t in types)
+                        {
+                            <input type="radio" class="btn-check" name="TransactionType" id="t_@t.Item1" value="@t.Item1" checked="@(Model.TransactionType == t.Item1)" />
+                            <label class="btn btn-outline-primary text-start" for="t_@t.Item1">
+                                <div class="fw-semibold">@t.Item2</div>
+                                <div class="small opacity-75">@t.Item3</div>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="TransactionType" class="text-danger"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="ProductId" class="form-label"></label>
+                    <select asp-for="ProductId" asp-items="Model.Products" class="form-select">
+                        <option value="">-- Select item --</option>
+                    </select>
+                    <span asp-validation-for="ProductId" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Quantity" class="form-label"></label>
+                    <input asp-for="Quantity" type="number" min="1" class="form-control" />
+                    <span asp-validation-for="Quantity" class="text-danger"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="StudentId" class="form-label"></label>
+                    <select asp-for="StudentId" asp-items="Model.Students" class="form-select">
+                        <option value="">-- Not linked to a student --</option>
+                    </select>
+                    <span asp-validation-for="StudentId" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Date" class="form-label"></label>
+                    <input asp-for="Date" type="date" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="Note" class="form-label"></label>
+                    <input asp-for="Note" class="form-control" maxlength="200" placeholder="e.g. Wrong size returned, torn cover..." />
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

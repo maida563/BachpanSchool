@@ -1,0 +1,1585 @@
+@model IEnumerable<BachpanSchool.Models.TeacherPayroll>
+
+@using System
+@using System.Linq
+@using System.Collections.Generic
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Teacher Payroll";
+
+    var payrolls = Model?.ToList()
+        ?? new List<BachpanSchool.Models.TeacherPayroll>();
+
+    string selectedMonth = ViewBag.SelectedSalaryMonth as string
+        ?? DateTime.Today.ToString("yyyy-MM");
+
+    var academicYears = payrolls
+        .Select(p => p.AcademicYearId)
+        .Distinct()
+        .OrderByDescending(y => y)
+        .ToList();
+}
+
+<style>
+    .payroll-page {
+        background: #F3F5F8;
+        min-height: 100vh;
+        padding: 28px;
+        color: #263449;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .payroll-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    /* SIDEBAR */
+
+    .payroll-sidebar {
+        background: #1F3657;
+        color: white;
+        border-radius: 14px;
+        padding: 22px 16px;
+        min-height: 570px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 8px 22px;
+        border-bottom: 1px solid rgba(255,255,255,.15);
+        margin-bottom: 25px;
+    }
+
+    .brand-icon {
+        width: 43px;
+        height: 43px;
+        border-radius: 11px;
+        background: #E5252A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .brand-name {
+        font-size: 17px;
+        font-weight: 750;
+        margin: 0;
+    }
+
+    .brand-subtitle {
+        font-size: 11px;
+        color: #C4D0E0;
+        margin-top: 3px;
+    }
+
+    .sidebar-label {
+        color: #AEBED2;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 0 12px;
+        margin-bottom: 12px;
+    }
+
+    .payroll-nav {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 13px 12px;
+        margin-bottom: 7px;
+        color: #E0E8F2;
+        text-decoration: none;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+        .payroll-nav i {
+            font-size: 18px;
+            width: 22px;
+            text-align: center;
+        }
+
+        .payroll-nav:hover {
+            background: rgba(255,255,255,.10);
+            color: white;
+        }
+
+        .payroll-nav.active {
+            background: #E5252A;
+            color: white;
+        }
+
+    /* MAIN CONTENT */
+
+    .payroll-content {
+        min-width: 0;
+    }
+
+    .page-heading {
+        margin-bottom: 23px;
+    }
+
+        .page-heading h2 {
+            font-size: 26px;
+            font-weight: 750;
+            color: #1F3657;
+            margin-bottom: 6px;
+        }
+
+        .page-heading p {
+            color: #778397;
+            font-size: 14px;
+            margin: 0;
+        }
+
+    /* SUMMARY CARDS */
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        background: white;
+        border: 1px solid #E8ECF2;
+        border-radius: 12px;
+        padding: 19px;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+        box-shadow: 0 3px 10px rgba(31,54,87,.04);
+    }
+
+    .summary-icon {
+        width: 45px;
+        height: 45px;
+        min-width: 45px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 21px;
+    }
+
+    .icon-total {
+        background: #EAF0FA;
+        color: #1F4B80;
+    }
+
+    .icon-paid {
+        background: #E8F6EE;
+        color: #16834A;
+    }
+
+    .icon-unpaid {
+        background: #FFF4E5;
+        color: #C27A16;
+    }
+
+    .icon-salary {
+        background: #F0EBFA;
+        color: #7550B5;
+    }
+
+    .summary-number {
+        font-size: 23px;
+        font-weight: 750;
+        color: #1F3657;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .summary-label {
+        font-size: 12px;
+        color: #7A8798;
+        margin-top: 5px;
+    }
+
+    /* PAYROLL CARD */
+
+    .payroll-card {
+        background: white;
+        border: 1px solid #E8ECF2;
+        border-radius: 13px;
+        overflow: hidden;
+        box-shadow: 0 3px 12px rgba(31,54,87,.05);
+    }
+
+    .payroll-header {
+        padding: 22px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+        .payroll-header h4 {
+            font-size: 19px;
+            font-weight: 750;
+            color: #1F3657;
+            margin: 0 0 5px;
+        }
+
+        .payroll-header p {
+            font-size: 13px;
+            color: #8792A2;
+            margin: 0;
+        }
+
+    .automatic-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: #E8F6EE;
+        color: #16834A;
+        padding: 9px 13px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* FILTERS */
+
+    .filter-section {
+        padding: 19px 24px;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+    .filter-title {
+        color: #1F3657;
+        font-size: 13px;
+        font-weight: 750;
+        margin-bottom: 13px;
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr 1fr auto;
+        gap: 12px;
+        align-items: end;
+    }
+
+    .filter-group label {
+        display: block;
+        font-size: 11px;
+        color: #718096;
+        font-weight: 700;
+        margin-bottom: 7px;
+    }
+
+    .filter-control {
+        width: 100%;
+        height: 40px;
+        padding: 8px 11px;
+        border: 1px solid #DDE3EB;
+        border-radius: 8px;
+        color: #526174;
+        font-size: 12px;
+        background: white;
+        outline: none;
+    }
+
+        .filter-control:focus {
+            border-color: #1F3657;
+            box-shadow: 0 0 0 3px rgba(31,54,87,.07);
+        }
+
+    .btn-reset {
+        height: 40px;
+        padding: 0 13px;
+        border: 1px solid #DDE3EB;
+        border-radius: 8px;
+        color: #526174;
+        background: white;
+        font-size: 12px;
+        font-weight: 650;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+        .btn-reset:hover {
+            background: #F3F5F8;
+        }
+
+    /* TABLE TOOLS */
+
+    .table-tools {
+        padding: 16px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid #EDF0F4;
+    }
+
+    .record-count {
+        font-size: 13px;
+        color: #7A8798;
+    }
+
+        .record-count strong {
+            color: #1F3657;
+        }
+
+    .page-size {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #7A8798;
+    }
+
+        .page-size select {
+            border: 1px solid #DDE3EB;
+            border-radius: 7px;
+            padding: 6px 9px;
+            color: #526174;
+            background: white;
+        }
+
+    /* TABLE */
+
+    .payroll-table {
+        width: 100%;
+        border-collapse: collapse;
+        vertical-align: middle;
+    }
+
+        .payroll-table thead th {
+            background: #F7F8FA;
+            color: #64748B;
+            font-size: 10px;
+            font-weight: 750;
+            padding: 15px 13px;
+            white-space: nowrap;
+            border-bottom: 1px solid #E9EDF2;
+        }
+
+        .payroll-table tbody td {
+            padding: 15px 13px;
+            font-size: 12px;
+            color: #526174;
+            border-bottom: 1px solid #EDF0F4;
+            white-space: nowrap;
+        }
+
+        .payroll-table tbody tr:hover {
+            background: #FAFBFD;
+        }
+
+        .payroll-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+    .teacher-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 175px;
+    }
+
+    .teacher-avatar {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        border-radius: 50%;
+        background: #EAF0FA;
+        color: #1F3657;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 750;
+    }
+
+    .teacher-name {
+        color: #263449;
+        font-weight: 700;
+        margin-bottom: 3px;
+    }
+
+    .teacher-code {
+        color: #929DAC;
+        font-size: 10px;
+    }
+
+    .month-text {
+        color: #1F3657;
+        font-weight: 700;
+    }
+
+    .salary-text {
+        color: #16834A;
+        font-weight: 750;
+    }
+
+    .attendance-text {
+        color: #1F4B80;
+        font-weight: 700;
+    }
+
+    .attendance-sub {
+        font-size: 10px;
+        color: #929DAC;
+        margin-top: 3px;
+    }
+
+    /* STATUS */
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 750;
+    }
+
+    .status-paid {
+        color: #16834A;
+        background: #E8F6EE;
+    }
+
+    .status-unpaid {
+        color: #C62828;
+        background: #FDECEC;
+    }
+
+    .status-toggle-button {
+        border: 0;
+        cursor: pointer;
+        font: inherit;
+    }
+
+        .status-toggle-button:disabled {
+            opacity: .65;
+            cursor: wait;
+        }
+
+    .status-other {
+        color: #64748B;
+        background: #EEF1F5;
+    }
+
+    .paid-date {
+        font-size: 11px;
+        color: #7A8798;
+        margin-top: 5px;
+    }
+
+    /* ACTIONS */
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 9px;
+        border: 1px solid #E2E7EE;
+        border-radius: 7px;
+        background: white;
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 650;
+        transition: .2s;
+    }
+
+    .action-details {
+        color: #1F4B80;
+    }
+
+    .action-edit {
+        color: #A66B14;
+    }
+
+    .action-payment {
+        color: #16834A;
+    }
+
+    .action-delete {
+        color: #D52B35;
+    }
+
+    .action-btn:hover {
+        background: #F3F5F8;
+    }
+
+    .locked-label {
+        color: #16834A;
+        font-size: 11px;
+        font-weight: 650;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    /* EMPTY STATE */
+
+    .empty-state {
+        padding: 48px 20px !important;
+        text-align: center;
+        color: #8A96A6 !important;
+        white-space: normal !important;
+    }
+
+        .empty-state i {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .empty-state strong {
+            display: block;
+            color: #526174;
+            margin-bottom: 6px;
+        }
+
+    /* PAGINATION */
+
+    .pagination-area {
+        padding: 17px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1px solid #EDF0F4;
+    }
+
+    .pagination-info {
+        color: #7A8798;
+        font-size: 12px;
+    }
+
+    .pagination-buttons {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .page-btn {
+        min-width: 34px;
+        height: 34px;
+        border: 1px solid #DDE3EB;
+        background: white;
+        color: #526174;
+        border-radius: 7px;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+        .page-btn.active {
+            background: #1F3657;
+            color: white;
+            border-color: #1F3657;
+        }
+
+        .page-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+    .alert {
+        border-radius: 9px;
+        font-size: 14px;
+    }
+
+    /* RESPONSIVE */
+
+    @@media(max-width: 1200px) {
+        .payroll-layout {
+            grid-template-columns: 210px minmax(0, 1fr);
+        }
+
+        .summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .filter-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media(max-width: 850px) {
+        .payroll-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .payroll-sidebar {
+            min-height: auto;
+        }
+
+        .payroll-nav {
+            display: inline-flex;
+            margin: 3px;
+        }
+    }
+
+    @@media(max-width: 600px) {
+        .payroll-page {
+            padding: 15px 9px;
+        }
+
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .payroll-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .page-heading h2 {
+            font-size: 22px;
+        }
+
+        .pagination-area {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .payroll-header,
+        .filter-section,
+        .table-tools {
+            padding-left: 15px;
+            padding-right: 15px;
+        }
+    }
+</style>
+
+<div class="payroll-page">
+
+    <!-- SUCCESS MESSAGE -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-3">
+            <i class="bi bi-check-circle me-2"></i>
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- ERROR MESSAGE -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- ACADEMIC YEAR ERROR -->
+    @if (ViewBag.PayrollError != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show mb-3">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            @ViewBag.PayrollError
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div id="paymentAjaxMessage"
+         class="alert d-none mb-3"
+         role="alert"
+         aria-live="polite"></div>
+
+    <div class="payroll-layout">
+
+        <!-- SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="payroll-content">
+
+            <div class="page-heading">
+                <h2>Teacher Payroll</h2>
+                <p>
+                    Manage teacher salaries, attendance-based calculations
+                    and monthly payments.
+                </p>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-total">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number" id="totalPayrolls">0</div>
+                        <div class="summary-label">Total Payroll Records</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-paid">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number" id="paidPayrolls">0</div>
+                        <div class="summary-label">Paid Payrolls</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-unpaid">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number" id="unpaidPayrolls">0</div>
+                        <div class="summary-label">Unpaid Payrolls</div>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon icon-salary">
+                        <i class="bi bi-cash-stack"></i>
+                    </div>
+                    <div>
+                        <div class="summary-number" id="totalNetSalary">
+                            Rs. 0
+                        </div>
+                        <div class="summary-label">Total Net Payroll</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PAYROLL RECORDS -->
+            <section class="payroll-card">
+
+                <div class="payroll-header">
+                    <div>
+                        <h4>Monthly Payroll Records</h4>
+                        <p>
+                            Monthly records are created automatically
+                            from teacher and attendance information.
+                        </p>
+                    </div>
+
+                    <div class="automatic-label">
+                        <i class="bi bi-arrow-repeat"></i>
+                        Automatic Monthly Payroll
+                    </div>
+                </div>
+
+                <!-- FILTER SECTION -->
+                <div class="filter-section">
+
+                    <div class="filter-title">
+                        <i class="bi bi-funnel me-1"></i>
+                        Search and Filter Payroll
+                    </div>
+
+                    <form method="get"
+                          asp-controller="TeacherPayrolls"
+                          asp-action="Index"
+                          id="monthForm">
+
+                        <div class="filter-grid">
+
+                            <div class="filter-group">
+                                <label for="payrollSearch">SEARCH</label>
+                                <input type="text"
+                                       id="payrollSearch"
+                                       class="filter-control"
+                                       placeholder="Teacher name or code..." />
+                            </div>
+
+                            <div class="filter-group">
+                                <label for="monthFilter">SALARY MONTH</label>
+                                <input type="month"
+                                       id="monthFilter"
+                                       name="salaryMonth"
+                                       class="filter-control"
+                                       value="@selectedMonth"
+                                       onchange="this.form.submit()" />
+                            </div>
+
+                            <div class="filter-group">
+                                <label for="yearFilter">ACADEMIC YEAR</label>
+                                <select id="yearFilter" class="filter-control">
+                                    <option value="">All Academic Years</option>
+
+                                    @foreach (var year in academicYears)
+                                    {
+                                        <option value="@year">
+                                            @year
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="filter-group">
+                                <label for="statusFilter">PAYMENT STATUS</label>
+                                <select id="statusFilter" class="filter-control">
+                                    <option value="">All Statuses</option>
+                                    <option value="PAID">Paid</option>
+                                    <option value="UNPAID">Unpaid</option>
+                                </select>
+                            </div>
+
+                            <div class="filter-group">
+                                <label>&nbsp;</label>
+                                <button type="button"
+                                        class="btn-reset"
+                                        id="resetFilters">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                    Reset
+                                </button>
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+                <!-- TABLE TOOLS -->
+                <div class="table-tools">
+
+                    <div class="page-size">
+                        Records per page
+
+                        <select id="pageSize">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <!-- PAYROLL TABLE -->
+                <div class="table-responsive">
+
+                    <table class="payroll-table">
+
+                        <thead>
+                            <tr>
+                                <th>TEACHER</th>
+                                <th>SALARY MONTH</th>
+                                <th>BASE SALARY</th>
+                                <th>ATTENDANCE</th>
+                                <th>BONUS</th>
+                                <th>PENALTY</th>
+                                <th>NET SALARY</th>
+                                <th>PAYMENT STATUS</th>
+                                <th>DETAILS</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="payrollTableBody">
+
+                            @foreach (var item in payrolls)
+                            {
+                                var teacherName =
+                                    item.Teacher?.TeacherName ?? "Unknown Teacher";
+
+                                var teacherCode =
+                                    item.Teacher?.TeacherCode ?? "N/A";
+
+                                var initials = string.IsNullOrWhiteSpace(teacherName)
+                                    ? "T"
+                                    : string.Concat(
+                                        teacherName
+                                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                            .Take(2)
+                                            .Select(n => n.Substring(0, 1).ToUpper()));
+
+                                var status = (item.Status ?? "")
+                                    .Trim()
+                                    .ToUpperInvariant();
+
+                                bool isPaid = status == "PAID";
+
+                                string statusClass = isPaid
+                                    ? "status-paid"
+                                    : status == "UNPAID"
+                                        ? "status-unpaid"
+                                        : "status-other";
+
+                                string monthValue =
+                                    item.SalaryMonth.ToString("yyyy-MM");
+
+                                string salaryMonthText =
+                                    item.SalaryMonth.ToString("MMMM yyyy");
+
+                                string netSalaryValue =
+                                    item.NetSalary.ToString(
+                                        "0.00",
+                                        CultureInfo.InvariantCulture);
+
+                                <tr class="payroll-row"
+                                    data-search="@($"{teacherName} {teacherCode} {salaryMonthText} {item.SalaryMonth:yyyy-MM} {item.PayrollId}".ToLowerInvariant())"
+                                    data-month="@monthValue"
+                                    data-year="@item.AcademicYearId"
+                                    data-status="@status"
+                                    data-net="@netSalaryValue"
+                                    data-bonus="@((item.Teacher?.AttendanceBonus ?? 0m).ToString("0.00", CultureInfo.InvariantCulture))"
+                                    data-penalty="@((item.Teacher?.ResignationPenalty ?? 0m).ToString("0.00", CultureInfo.InvariantCulture))"
+                                    data-id="@item.PayrollId">
+
+                                    <!-- TEACHER -->
+                                    <td>
+                                        <div class="teacher-info">
+
+                                            <div class="teacher-avatar">
+                                                @initials
+                                            </div>
+
+                                            <div>
+                                                <div class="teacher-name">
+                                                    @teacherName
+                                                </div>
+
+                                                <div class="teacher-code">
+                                                    @teacherCode
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </td>
+
+                                    <!-- MONTH -->
+                                    <td>
+                                        <span class="month-text">
+                                            @salaryMonthText
+                                        </span>
+                                    </td>
+
+                                    <!-- BASE SALARY -->
+                                    <td>
+                                        Rs. @item.BaseSalary.ToString("N2")
+                                    </td>
+
+                                    <!-- ATTENDANCE -->
+                                    <td>
+                                        <div class="attendance-text">
+                                            @item.AttendancePercentage.ToString("N2")%
+                                        </div>
+
+                                        <div class="attendance-sub">
+                                            @item.PresentDays / @item.WorkingDays present
+                                        </div>
+                                    </td>
+
+                                    <!-- BONUS -->
+                                    <td>
+                                        <div style="color:#16834A;font-weight:650;">
+                                            Rs. @((item.Teacher?.AttendanceBonus ?? 0m).ToString("N0"))
+                                        </div>
+                                        <div class="attendance-sub bonus-applied-label">
+                                            @(item.BonusAmount > 0m ? "Applied" : "Not applied")
+                                        </div>
+
+                                        <form asp-controller="TeacherPayrolls"
+                                              asp-action="ToggleAdjustment"
+                                              method="post"
+                                              class="mt-1 adjustment-toggle-form"
+                                              style="display:@(isPaid ? "none" : "block")">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.PayrollId" />
+                                            <input type="hidden" name="adjustment" value="bonus" />
+                                            <input type="hidden" name="enabled" value="@(item.BonusAmount <= 0m ? "true" : "false")" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm @(item.BonusAmount > 0m ? "btn-outline-danger" : "btn-outline-success")">
+                                                @(item.BonusAmount > 0m ? "Disable" : "Enable")
+                                            </button>
+                                        </form>
+                                    </td>
+
+                                    <!-- PENALTY -->
+                                    <td>
+                                        <div style="color:#D52B35;font-weight:650;">
+                                            Rs. @((item.Teacher?.ResignationPenalty ?? 0m).ToString("N0"))
+                                        </div>
+                                        <div class="attendance-sub penalty-applied-label">
+                                            @(item.PenaltyAmount > 0m ? "Applied" : "Not applied")
+                                        </div>
+
+                                        <form asp-controller="TeacherPayrolls"
+                                              asp-action="ToggleAdjustment"
+                                              method="post"
+                                              class="mt-1 adjustment-toggle-form"
+                                              style="display:@(isPaid ? "none" : "block")">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.PayrollId" />
+                                            <input type="hidden" name="adjustment" value="penalty" />
+                                            <input type="hidden" name="enabled" value="@(item.PenaltyAmount <= 0m ? "true" : "false")" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm @(item.PenaltyAmount > 0m ? "btn-outline-danger" : "btn-outline-success")">
+                                                @(item.PenaltyAmount > 0m ? "Disable" : "Enable")
+                                            </button>
+                                        </form>
+                                    </td>
+
+                                    <!-- NET SALARY -->
+                                    <td>
+                                        <span class="salary-text net-salary-value">
+                                            Rs. @item.NetSalary.ToString("N0")
+                                        </span>
+                                    </td>
+
+                                    <!-- PAYMENT STATUS -->
+                                    <td>
+                                        <form asp-controller="TeacherPayrolls"
+                                              asp-action="TogglePaymentStatus"
+                                              method="post"
+                                              class="payment-status-form">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.PayrollId" />
+
+                                            <button type="submit"
+                                                    class="status-badge status-toggle-button @(isPaid ? "status-paid" : "status-unpaid")"
+                                                    aria-label="Toggle payment status for @teacherName">
+                                                @(isPaid ? "Paid" : "Unpaid")
+                                            </button>
+                                        </form>
+
+                                        <div class="paid-date" style="@(item.PaidDate.HasValue ? "" : "display:none;")">
+                                            @if (item.PaidDate.HasValue)
+                                            {
+                                                <i class="bi bi-calendar-check me-1"></i>
+                                                @item.PaidDate.Value.ToString("dd MMM yyyy")
+                                            }
+                                        </div>
+                                    </td>
+
+                                    <!-- ACTIONS -->
+                                    <td>
+                                        <div class="action-buttons">
+
+                                            <a asp-controller="TeacherPayrolls"
+                                               asp-action="Details"
+                                               asp-route-id="@item.PayrollId"
+                                               class="action-btn action-details"
+                                               title="View Payroll">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+
+
+                                        </div>
+                                    </td>
+
+                                </tr>
+                            }
+
+                            <tr id="noSearchResults" style="display:none;">
+                                <td colspan="9" class="empty-state">
+                                    <i class="bi bi-wallet2"></i>
+                                    <strong>No payroll records found for this month.</strong>
+                                    Select another month or check teacher attendance
+                                    and academic year settings.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- PAGINATION -->
+                <div class="pagination-area">
+
+                    <div class="pagination-buttons" id="paginationButtons">
+
+                        <button type="button"
+                                class="page-btn"
+                                id="previousPage">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+
+                        <span id="pageNumbers"></span>
+
+                        <button type="button"
+                                class="page-btn"
+                                id="nextPage">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const searchInput =
+                document.getElementById("payrollSearch");
+
+            const monthFilter =
+                document.getElementById("monthFilter");
+
+            const yearFilter =
+                document.getElementById("yearFilter");
+
+            const statusFilter =
+                document.getElementById("statusFilter");
+
+            const resetButton =
+                document.getElementById("resetFilters");
+
+            const pageSizeSelect =
+                document.getElementById("pageSize");
+
+            const rows = Array.from(
+                document.querySelectorAll(".payroll-row")
+            );
+
+            const totalCard =
+                document.getElementById("totalPayrolls");
+
+            const paidCard =
+                document.getElementById("paidPayrolls");
+
+            const unpaidCard =
+                document.getElementById("unpaidPayrolls");
+
+            const salaryCard =
+                document.getElementById("totalNetSalary");
+
+            const noResults =
+                document.getElementById("noSearchResults");
+
+            const paginationButtons =
+                document.getElementById("paginationButtons");
+
+            const pageNumbers =
+                document.getElementById("pageNumbers");
+
+            const previousButton =
+                document.getElementById("previousPage");
+
+            const nextButton =
+                document.getElementById("nextPage");
+
+            let currentPage = 1;
+
+            function formatCurrency(value) {
+                return "Rs. " + Number(value).toLocaleString("en-PK", {
+                    maximumFractionDigits: 0
+                });
+            }
+
+            function getFilteredRows() {
+
+                const search =
+                    searchInput.value.trim().toLowerCase();
+
+                const month = monthFilter.value;
+                const year = yearFilter.value;
+                const status = statusFilter.value;
+
+                return rows.filter(function (row) {
+
+                    const matchesSearch =
+                        row.dataset.search.includes(search);
+
+                    const matchesMonth =
+                        !month || row.dataset.month === month;
+
+                    const matchesYear =
+                        !year || row.dataset.year === year;
+
+                    const matchesStatus =
+                        !status || row.dataset.status === status;
+
+                    return matchesSearch &&
+                           matchesMonth &&
+                           matchesYear &&
+                           matchesStatus;
+                });
+            }
+
+            function updateDashboard(filteredRows) {
+
+                let paid = 0;
+                let unpaid = 0;
+                let totalSalary = 0;
+
+                filteredRows.forEach(function (row) {
+
+                    if (row.dataset.status === "PAID") {
+                        paid++;
+                    }
+
+                    if (row.dataset.status === "UNPAID") {
+                        unpaid++;
+                    }
+
+                    totalSalary += Number(row.dataset.net || 0);
+                });
+
+                totalCard.textContent = filteredRows.length;
+                paidCard.textContent = paid;
+                unpaidCard.textContent = unpaid;
+                salaryCard.textContent =
+                    formatCurrency(totalSalary);
+            }
+
+            function renderPagination(totalPages) {
+
+                pageNumbers.innerHTML = "";
+
+                if (totalPages <= 1) {
+                    paginationButtons.style.display = "none";
+                    return;
+                }
+
+                paginationButtons.style.display = "flex";
+
+                previousButton.disabled = currentPage === 1;
+                nextButton.disabled = currentPage === totalPages;
+
+                let startPage = Math.max(1, currentPage - 2);
+                let endPage = Math.min(totalPages, currentPage + 2);
+
+                if (endPage - startPage < 4) {
+
+                    if (startPage === 1) {
+                        endPage = Math.min(totalPages, startPage + 4);
+                    }
+                    else {
+                        startPage = Math.max(1, endPage - 4);
+                    }
+                }
+
+                for (let page = startPage; page <= endPage; page++) {
+
+                    const button = document.createElement("button");
+
+                    button.type = "button";
+
+                    button.className = "page-btn" +
+                        (page === currentPage ? " active" : "");
+
+                    button.textContent = page;
+
+                    button.addEventListener("click", function () {
+                        currentPage = page;
+                        renderTable();
+                    });
+
+                    pageNumbers.appendChild(button);
+                }
+            }
+
+            function renderTable() {
+
+                const filteredRows = getFilteredRows();
+
+                const pageSize = Number(pageSizeSelect.value);
+
+                const totalPages = Math.ceil(
+                    filteredRows.length / pageSize
+                );
+
+                if (currentPage > totalPages) {
+                    currentPage = Math.max(1, totalPages);
+                }
+
+                const startIndex =
+                    (currentPage - 1) * pageSize;
+
+                const endIndex = Math.min(
+                    startIndex + pageSize,
+                    filteredRows.length
+                );
+
+                rows.forEach(function (row) {
+                    row.style.display = "none";
+                });
+
+                filteredRows.forEach(function (row, index) {
+
+                    if (index >= startIndex && index < endIndex) {
+                        row.style.display = "";
+                    }
+                });
+
+                const hasResults = filteredRows.length > 0;
+
+                noResults.style.display =
+                    hasResults ? "none" : "";
+
+                updateDashboard(filteredRows);
+                renderPagination(totalPages);
+            }
+
+            searchInput.addEventListener("input", function () {
+                currentPage = 1;
+                renderTable();
+            });
+
+            yearFilter.addEventListener("change", function () {
+                currentPage = 1;
+                renderTable();
+            });
+
+            statusFilter.addEventListener("change", function () {
+                currentPage = 1;
+                renderTable();
+            });
+
+            pageSizeSelect.addEventListener("change", function () {
+                currentPage = 1;
+                renderTable();
+            });
+
+            resetButton.addEventListener("click", function () {
+
+                searchInput.value = "";
+                yearFilter.value = "";
+                statusFilter.value = "";
+
+                // Keep the selected salary month.
+                currentPage = 1;
+
+                renderTable();
+            });
+
+            previousButton.addEventListener("click", function () {
+
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            nextButton.addEventListener("click", function () {
+
+                const totalPages = Math.ceil(
+                    getFilteredRows().length /
+                    Number(pageSizeSelect.value)
+                );
+
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            // Save bonus and penalty changes without reloading the page.
+            const adjustmentMessage =
+                document.getElementById("paymentAjaxMessage");
+
+            function showAdjustmentMessage(message, isSuccess) {
+                adjustmentMessage.textContent = message;
+                adjustmentMessage.classList.remove(
+                    "d-none", "alert-success", "alert-danger"
+                );
+                adjustmentMessage.classList.add(
+                    isSuccess ? "alert-success" : "alert-danger"
+                );
+            }
+
+            document.querySelectorAll(".adjustment-toggle-form")
+                .forEach(function (form) {
+
+                    form.addEventListener("submit", async function (event) {
+                        event.preventDefault();
+
+                        const button = form.querySelector("button[type='submit']");
+                        const row = form.closest(".payroll-row");
+                        const adjustment = form.querySelector("[name='adjustment']").value;
+                        const enabledInput = form.querySelector("[name='enabled']");
+                        const originalText = button.textContent.trim();
+
+                        button.disabled = true;
+                        button.textContent = "Updating...";
+
+                        try {
+                            const response = await fetch(form.action, {
+                                method: "POST",
+                                body: new FormData(form),
+                                headers: {
+                                    "X-Requested-With": "XMLHttpRequest",
+                                    "Accept": "application/json"
+                                }
+                            });
+
+                            const result = await response.json();
+
+                            if (!response.ok || !result.success) {
+                                throw new Error(
+                                    result.message || "The adjustment could not be updated."
+                                );
+                            }
+
+                            const isApplied = result.enabled;
+                            const appliedLabel = row.querySelector(
+                                adjustment === "bonus"
+                                    ? ".bonus-applied-label"
+                                    : ".penalty-applied-label"
+                            );
+
+                            if (appliedLabel) {
+                                appliedLabel.textContent = isApplied
+                                    ? "Applied"
+                                    : "Not applied";
+                            }
+
+                            enabledInput.value = isApplied ? "false" : "true";
+                            button.textContent = isApplied ? "Disable" : "Enable";
+                            button.classList.remove(
+                                "btn-outline-success", "btn-outline-danger"
+                            );
+                            button.classList.add(
+                                isApplied ? "btn-outline-danger" : "btn-outline-success"
+                            );
+
+                            row.dataset.net = result.netSalary;
+                            row.querySelector(".net-salary-value").textContent =
+                                formatCurrency(result.netSalary);
+
+                            showAdjustmentMessage(result.message, true);
+                            renderTable();
+                        }
+                        catch (error) {
+                            button.textContent = originalText;
+                            showAdjustmentMessage(
+                                error.message || "An error occurred while updating the adjustment.",
+                                false
+                            );
+                        }
+                        finally {
+                            button.disabled = false;
+                        }
+                    });
+                });
+
+            // Toggle Paid / Unpaid without reloading the page.
+            const paymentMessage =
+                document.getElementById("paymentAjaxMessage");
+
+            function showPaymentMessage(message, isSuccess) {
+                paymentMessage.textContent = message;
+                paymentMessage.classList.remove(
+                    "d-none", "alert-success", "alert-danger"
+                );
+                paymentMessage.classList.add(
+                    isSuccess ? "alert-success" : "alert-danger"
+                );
+            }
+
+            document.querySelectorAll(".payment-status-form")
+                .forEach(function (form) {
+
+                    form.addEventListener("submit", async function (event) {
+                        event.preventDefault();
+
+                        const button = form.querySelector("button[type='submit']");
+                        const row = form.closest(".payroll-row");
+                        const originalText = button.textContent.trim();
+
+                        button.disabled = true;
+                        button.textContent = "Updating...";
+
+                        try {
+                            const response = await fetch(form.action, {
+                                method: "POST",
+                                body: new FormData(form),
+                                headers: {
+                                    "X-Requested-With": "XMLHttpRequest",
+                                    "Accept": "application/json"
+                                }
+                            });
+
+                            const result = await response.json();
+
+                            if (!response.ok || !result.success) {
+                                if (result.insufficient) {
+                                    alert(result.message);   // not enough money in the school budget
+                                }
+                                throw new Error(
+                                    result.message || "Payment status could not be changed."
+                                );
+                            }
+
+                            const isPaid = result.status === "PAID";
+
+                            row.dataset.status = result.status;
+
+                            button.textContent = isPaid ? "Paid" : "Unpaid";
+                            button.classList.remove("status-paid", "status-unpaid");
+                            button.classList.add(
+                                isPaid ? "status-paid" : "status-unpaid"
+                            );
+
+                            const paidDate = form.parentElement.querySelector(".paid-date");
+                            if (paidDate) {
+                                paidDate.textContent = result.paidDate || "";
+                                paidDate.style.display = isPaid ? "block" : "none";
+                            }
+
+                            row.querySelectorAll(".adjustment-toggle-form")
+                                .forEach(function (adjustmentForm) {
+                                    adjustmentForm.style.display =
+                                        isPaid ? "none" : "block";
+                                });
+
+                            showPaymentMessage(result.message, true);
+                            renderTable();
+                        }
+                        catch (error) {
+                            button.textContent = originalText;
+                            showPaymentMessage(
+                                error.message || "An error occurred while updating payment status.",
+                                false
+                            );
+                        }
+                        finally {
+                            button.disabled = false;
+                        }
+                    });
+                });
+
+            // Initially display the selected month's payroll.
+            renderTable();
+
+        });
+    </script>
+}

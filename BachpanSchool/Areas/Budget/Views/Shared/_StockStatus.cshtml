@@ -1,0 +1,14 @@
+@* Model = "OK" | "LOW" | "OUT" *@
+@model string
+@switch (Model)
+{
+    case "OUT":
+        <span class="status-pill out"><i class="bi bi-x-octagon"></i> Out of stock</span>
+        break;
+    case "LOW":
+        <span class="status-pill low"><i class="bi bi-exclamation-triangle"></i> Low stock</span>
+        break;
+    default:
+        <span class="status-pill ok"><i class="bi bi-check-circle"></i> In stock</span>
+        break;
+}

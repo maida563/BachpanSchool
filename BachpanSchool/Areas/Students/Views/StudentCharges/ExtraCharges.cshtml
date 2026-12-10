@@ -1,0 +1,201 @@
+@model BachpanSchool.Models.ExtraChargesManagementViewModel
+
+@{
+    ViewData["Title"] = "Extra Charges & Late Fee";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Extra Charges &amp; Late Fee Policy</h2>
+        <p class="text-muted mb-0">
+            Configure optional after-due-date extra charges and review extra charges only (Exam Fees, Others, and Late Fee components).
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Create" asp-route-chargeType="OTHER" class="btn btn-primary">+ Add Extra Charge</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Fees &amp; Charges</a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <strong>After-Due-Date Extra Charge Rule</strong>
+            </div>
+            <div class="card-body">
+                <form asp-action="SaveLateFeeSettings" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="Settings.IsEnabled" class="form-check-input" />
+                        <label asp-for="Settings.IsEnabled" class="form-check-label fw-semibold">
+                            Automatically add extra charge when monthly fee is paid after due date
+                        </label>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Settings.DefaultLateFeeAmount" class="form-label fw-semibold">Default Extra Charge Amount (Rs.)</label>
+                        <input asp-for="Settings.DefaultLateFeeAmount" type="number" min="0" step="0.01" class="form-control" />
+                        <div class="form-text">Optional late fee amount added when a monthly fee is paid past due date.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Settings.GraceDays" class="form-label">Grace Days After Due Date</label>
+                        <input asp-for="Settings.GraceDays" type="number" min="0" max="60" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Settings.Label" class="form-label">Charge Label</label>
+                        <input asp-for="Settings.Label" class="form-control" maxlength="100" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Save Extra Charge Policy</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong>Overdue Monthly Fees (Past Due Date)</strong>
+                    <div class="small text-muted">Apply the late extra charge to overdue monthly fees or collect payment.</div>
+                </div>
+                @if (Model.OverdueMonthlyCharges.Any() && Model.Settings.DefaultLateFeeAmount > 0)
+                {
+                    <form asp-action="ApplyLateFeeToOverdue" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-danger">
+                            Apply Rs. @Model.Settings.DefaultLateFeeAmount.ToString("N2") to All (@Model.OverdueMonthlyCharges.Count)
+                        </button>
+                    </form>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Class</th>
+                            <th>Month</th>
+                            <th>Due Date</th>
+                            <th class="text-end">Balance Due</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.OverdueMonthlyCharges.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">No pending overdue monthly fees without late fee.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.OverdueMonthlyCharges)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@item.Student.StudentName</div>
+                                        <small class="text-muted">@item.Student.AdmissionNo</small>
+                                    </td>
+                                    <td>@item.ClassName / @item.SectionName</td>
+                                    <td>@(item.Charge.ChargeMonth?.ToString("MMM yyyy") ?? "-")</td>
+                                    <td class="text-danger fw-semibold">@(item.Charge.DueDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                                    <td class="text-end fw-bold">@item.BalanceDue.ToString("N2")</td>
+                                    <td class="text-nowrap">
+                                        @if (Model.Settings.DefaultLateFeeAmount > 0)
+                                        {
+                                            <form asp-action="ApplyLateFeeToOverdue" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="chargeId" value="@item.Charge.ChargeId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">+ Late Fee</button>
+                                            </form>
+                                        }
+                                        <a asp-action="Challan" asp-route-studentId="@item.Student.StudentId" asp-route-chargeId="@item.Charge.ChargeId" class="btn btn-sm btn-outline-secondary">Challan</a>
+                                        <a asp-action="Pay" asp-route-studentId="@item.Student.StudentId" asp-route-chargeId="@item.Charge.ChargeId" class="btn btn-sm btn-primary">Collect</a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Extra Charges Only Table (excludes Monthly Fee / Annual Fund base amounts) -->
+<div class="card">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div>
+            <strong>Extra Charges Summary (Exam Fees, Others &amp; Late Fee Amounts Only)</strong>
+            <div class="small text-muted">Shows only extra charge amounts — never includes base Monthly Fee or Annual Fund totals.</div>
+        </div>
+        <span class="badge bg-secondary">@Model.ExtraChargeRecords.Count Record(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Student</th>
+                    <th>Class / Section</th>
+                    <th>Extra Charge Category</th>
+                    <th>Description</th>
+                    <th class="text-end">Extra Charge Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.ExtraChargeRecords.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">No extra charges recorded yet.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.ExtraChargeRecords)
+                    {
+                        var r = item.Row;
+                        <tr>
+                            <td>#@r.Charge.ChargeId</td>
+                            <td>
+                                <div class="fw-semibold">@r.Student.StudentName</div>
+                                <small class="text-muted">@r.Student.AdmissionNo</small>
+                            </td>
+                            <td>@r.ClassName / @r.SectionName</td>
+                            <td>@item.ExtraChargeSource</td>
+                            <td>@(string.IsNullOrWhiteSpace(r.Charge.Description) ? "-" : r.Charge.Description)</td>
+                            <td class="text-end fw-bold text-primary">@item.ExtraChargeOnlyAmount.ToString("N2")</td>
+                            <td><span class="badge @(r.Status == "PAID" ? "bg-success" : r.IsOverdue ? "bg-danger" : "bg-warning text-dark")">@r.Status</span></td>
+                            <td class="text-nowrap">
+                                <a asp-action="Challan" asp-route-studentId="@r.Student.StudentId" asp-route-chargeId="@r.Charge.ChargeId" class="btn btn-sm btn-outline-danger">Challan</a>
+                                <a asp-action="Details" asp-route-id="@r.Charge.ChargeId" class="btn btn-sm btn-outline-info">Details</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

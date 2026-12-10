@@ -1,0 +1,221 @@
+
+@model BachpanSchool.Models.TeacherAssignment
+
+@{
+    ViewData["Title"] = "Edit Teacher Assignment";
+}
+
+<div class="teacher-page">
+    <div class="teacher-layout">
+
+
+        <main class="teacher-content">
+
+            <div class="page-heading">
+                <div>
+                    <h2>Edit Teacher Assignment</h2>
+                    <p>Update the existing teacher assignment information.</p>
+                </div>
+            </div>
+
+            <div class="teacher-form-card">
+
+                <div class="teacher-card-header">
+                    <h4>Assignment Information</h4>
+                    <p>Modify the teacher, academic year, class, section and subject.</p>
+                </div>
+
+                <div class="teacher-card-body">
+
+                    <form asp-action="Edit"
+                          asp-route-id="@Model.AssignmentId"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden" asp-for="AssignmentId" />
+
+                        <div asp-validation-summary="All"
+                             class="validation-message mb-3">
+                        </div>
+
+                        <h5 class="teacher-section-title">Teacher and Class Information</h5>
+
+                        <div class="teacher-info-grid">
+
+                            <div class="teacher-field">
+                                <label asp-for="TeacherId">
+                                    Teacher <span class="text-danger">*</span>
+                                </label>
+
+                                <select asp-for="TeacherId"
+                                        class="form-select"
+                                        asp-items="ViewBag.TeacherId">
+                                    <option value="">-- Select Teacher --</option>
+                                </select>
+
+                                <span asp-validation-for="TeacherId"
+                                      class="validation-message"></span>
+                            </div>
+
+                            <div class="teacher-field">
+                                <label asp-for="AcademicYearId">
+                                    Academic Year <span class="text-danger">*</span>
+                                </label>
+
+                                <select asp-for="AcademicYearId"
+                                        class="form-select"
+                                        asp-items="ViewBag.AcademicYearId">
+                                    <option value="">-- Select Academic Year --</option>
+                                </select>
+
+                                <span asp-validation-for="AcademicYearId"
+                                      class="validation-message"></span>
+                            </div>
+
+                            <div class="teacher-field">
+                                <label asp-for="ClassId">
+                                    Class <span class="text-danger">*</span>
+                                </label>
+
+                                <select asp-for="ClassId"
+                                        class="form-select"
+                                        asp-items="ViewBag.ClassId">
+                                    <option value="">-- Select Class --</option>
+                                </select>
+
+                                <span asp-validation-for="ClassId"
+                                      class="validation-message"></span>
+                            </div>
+
+                            <div class="teacher-field">
+                                <label asp-for="SectionId">Section</label>
+
+                                <select asp-for="SectionId"
+                                        class="form-select"
+                                        asp-items="ViewBag.SectionId">
+                                    <option value="">-- No Section --</option>
+                                </select>
+
+                                <small class="text-muted">
+                                    Optional: Select a section for a specific class section.
+                                </small>
+
+                                <span asp-validation-for="SectionId"
+                                      class="validation-message"></span>
+                            </div>
+
+                            <div class="teacher-field">
+                                <label asp-for="SubjectId">
+                                    Subject <span class="text-danger">*</span>
+                                </label>
+
+                                <select asp-for="SubjectId"
+                                        class="form-select"
+                                        asp-items="ViewBag.SubjectId">
+                                    <option value="">-- Select Subject --</option>
+                                </select>
+
+                                <span asp-validation-for="SubjectId"
+                                      class="validation-message"></span>
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <h5 class="teacher-section-title">Assignment Duration</h5>
+
+                        <div class="teacher-info-grid">
+
+                            <div class="teacher-field">
+                                <label asp-for="StartDate">
+                                    Start Date <span class="text-danger">*</span>
+                                </label>
+
+                                <input asp-for="StartDate"
+                                       type="date"
+                                       class="form-control" />
+
+                                <span asp-validation-for="StartDate"
+                                      class="validation-message"></span>
+                            </div>
+
+                            <div class="teacher-field">
+                                <label asp-for="EndDate">End Date</label>
+
+                                <input asp-for="EndDate"
+                                       type="date"
+                                       class="form-control" />
+
+                                <small class="text-muted">
+                                    Leave empty if the assignment is ongoing.
+                                </small>
+
+                                <span asp-validation-for="EndDate"
+                                      class="validation-message"></span>
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="teacher-actions">
+
+                            <button type="submit" class="btn-teacher-primary">
+                                <i class="bi bi-check-circle"></i>
+                                Save Changes
+                            </button>
+
+                            <a asp-action="Index" class="btn-teacher-secondary">
+                                <i class="bi bi-x-circle"></i>
+                                Cancel
+                            </a>
+
+                            <a asp-controller="Teachers"
+                               asp-action="Index"
+                               class="btn-teacher-secondary">
+                                <i class="bi bi-people"></i>
+                                Teacher Management
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // Class picker: show only the sections and subjects of the selected class
+        (function () {
+            const cls = document.getElementById('ClassId');
+            const sec = document.getElementById('SectionId');
+            const sub = document.getElementById('SubjectId');
+            if (!cls || !sec || !sub) return;
+            function fill(sel, items, first, keep) {
+                sel.innerHTML = '';
+                sel.add(new Option(first, ''));
+                items.forEach(i => sel.add(new Option(i.text, i.value, false, String(i.value) === String(keep))));
+            }
+            cls.addEventListener('change', async function () {
+                const keepSec = sec.value, keepSub = sub.value;
+                if (!cls.value) { fill(sec, [], '-- No Section --'); fill(sub, [], '-- Select Class first --'); return; }
+                const r = await fetch('@Url.Action("ClassOptions")?classId=' + encodeURIComponent(cls.value));
+                const d = await r.json();
+                fill(sec, d.sections, '-- No Section --', keepSec);
+                fill(sub, d.subjects, d.subjects.length ? '-- Select Subject --' : '-- No subjects set for this class --', keepSub);
+            });
+            if (!cls.value) { fill(sub, [], '-- Select Class first --'); }
+        })();
+    </script>
+}

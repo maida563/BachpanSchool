@@ -1,0 +1,35 @@
+@model Expense
+@{
+    ViewData["Title"] = "Delete Expense";
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Delete Expense</h2>
+        <p class="text-muted">This removes the expense and gives the amount back to its budget.</p>
+    </div>
+    <a asp-action="Index" asp-route-academicYearId="@Model.AcademicYearId" class="btn btn-outline-secondary">Back to Expenses</a>
+</div>
+
+<div class="card border-0 shadow-sm col-lg-7">
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-4">Date</dt><dd class="col-sm-8">@Model.ExpenseDate.ToString("dd MMM yyyy")</dd>
+            <dt class="col-sm-4">Description</dt><dd class="col-sm-8">@Model.Description</dd>
+            <dt class="col-sm-4">Amount</dt><dd class="col-sm-8 fw-bold">Rs. @Model.Amount.ToString("N0")</dd>
+            <dt class="col-sm-4">Category</dt><dd class="col-sm-8">@(Model.BudgetCategory != null ? BudgetText.Pretty(Model.BudgetCategory.CategoryName) : "-")</dd>
+            <dt class="col-sm-4">Budget</dt><dd class="col-sm-8">@(Model.Budget?.BudgetName ?? "Not budgeted")</dd>
+            <dt class="col-sm-4">Academic Year</dt><dd class="col-sm-8">@Model.AcademicYear.YearName</dd>
+            <dt class="col-sm-4">Recorded By</dt><dd class="col-sm-8">@(Model.RecordedByNavigation?.Username ?? "-")</dd>
+        </dl>
+        @if (Model.Description.Contains("[STOCK#"))
+        {
+            <div class="alert alert-warning small">Deleting this expense does not remove the stock that was received - adjust stock separately if needed.</div>
+        }
+        <form asp-action="Delete" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.ExpenseId" />
+            <button type="submit" class="btn btn-danger">Yes, delete</button>
+            <a asp-action="Index" class="btn btn-light border">Cancel</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,51 @@
+@model BachpanSchool.Models.Section
+
+@{
+    ViewData["Title"] = "Delete Section";
+    bool hasDependencies = ViewBag.HasDependencies ?? false;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1 text-danger">Delete Section</h2>
+        <p class="text-muted mb-0">Confirm removal of this section.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Sections</a>
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="card border-0 shadow-sm col-md-7">
+    <div class="card-body">
+        @if (hasDependencies)
+        {
+            <div class="alert alert-warning">
+                This section cannot be deleted because it is linked to student enrollments, assessments, diary entries, or teacher assignments.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Are you sure you want to delete section <strong>@Model.Class.ClassName - @Model.SectionName</strong>?
+            </div>
+        }
+
+        <dl class="row mb-4">
+            <dt class="col-sm-4">Class</dt>
+            <dd class="col-sm-8">@Model.Class.ClassName</dd>
+            <dt class="col-sm-4">Section Name</dt>
+            <dd class="col-sm-8">@Model.SectionName</dd>
+            <dt class="col-sm-4">Active</dt>
+            <dd class="col-sm-8">@(Model.IsActive ? "Yes" : "No")</dd>
+        </dl>
+
+        <form asp-action="Delete" asp-route-id="@Model.SectionId" method="post" class="d-flex gap-2">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger" disabled="@hasDependencies">Confirm Delete</button>
+            <a asp-action="Index" class="btn btn-light border">Cancel</a>
+        </form>
+    </div>
+</div>

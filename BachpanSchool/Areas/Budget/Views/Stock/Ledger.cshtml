@@ -1,0 +1,93 @@
+@model StockLedgerViewModel
+@{
+    ViewData["Title"] = "Stock Ledger";
+    var types = new[] { "RECEIVED", "SOLD", "RETURNED", "ISSUED", "DAMAGED", "LOST", "ADJUSTMENT" };
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Stock Ledger</h2>
+        <p class="text-muted">Every stock movement - received, sold to students, returned, damaged, lost.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Adjust" asp-route-productId="@Model.ProductId" class="btn btn-outline-primary">Return / Adjust</a>
+        <a asp-action="Receive" asp-route-productId="@Model.ProductId" class="btn btn-primary">Receive Stock</a>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+<form method="get" class="filter-bar">
+    <div class="flex-grow-1">
+        <label class="form-label">Item</label>
+        <select name="productId" asp-items="Model.Products" class="form-select" onchange="this.form.submit()"><option value="">All items</option></select>
+    </div>
+    <div>
+        <label class="form-label">Movement</label>
+        <select name="transactionType" class="form-select" onchange="this.form.submit()">
+            <option value="">All movements</option>
+            @foreach (var t in types)
+            {
+                <option value="@t" selected="@(Model.TransactionType == t)">@BudgetText.TxnLabel(t)</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="form-label">From</label>
+        <input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" onchange="this.form.submit()" />
+    </div>
+    <div>
+        <label class="form-label">To</label>
+        <input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" onchange="this.form.submit()" />
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Ledger" class="btn btn-light border">Reset</a>
+    </div>
+</form>
+
+@if (ViewBag.Available != null)
+{
+    <div class="alert alert-light border d-flex align-items-center gap-2">
+        <i class="bi bi-box-seam"></i> Currently available for this item: <strong class="amount">@ViewBag.Available</strong>
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <strong>@Model.Transactions.Count movement(s)</strong>
+        <span class="small text-muted">Latest 500 shown</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Date</th><th>Item</th><th>Movement</th><th class="text-center">Qty</th><th class="text-end">Unit Cost / Price</th><th>Student</th><th>Note</th><th>By</th></tr>
+            </thead>
+            <tbody>
+                @if (!Model.Transactions.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No stock movements found.</td></tr>
+                }
+                @foreach (var t in Model.Transactions)
+                {
+                    var isIn = BudgetText.IsStockIn(t.TransactionType);
+                    <tr>
+                        <td class="text-nowrap small">@t.TransactionDate.ToString("dd MMM yyyy HH:mm")</td>
+                        <td>
+                            <div class="fw-semibold">@t.Product.ProductName</div>
+                            <div class="small text-muted">@BudgetText.Pretty(t.Product.Category?.CategoryName)@(t.Product.Class != null ? " · " + t.Product.Class.ClassName : "")@(t.Product.Size != null ? " · " + t.Product.Size : "")</div>
+                        </td>
+                        <td>
+                            <span class="status-pill @(isIn ? "ok" : "out")">
+                                <i class="bi @(isIn ? "bi-arrow-down-circle" : "bi-arrow-up-circle")"></i> @BudgetText.TxnLabel(t.TransactionType)
+                            </span>
+                        </td>
+                        <td class="text-center amount fw-bold @(isIn ? "amount-in" : "amount-out")">@(isIn ? "+" : "-")@t.Quantity</td>
+                        <td class="text-end amount">@(t.UnitCost?.ToString("N2") ?? "-")</td>
+                        <td>@(t.Student != null ? t.Student.StudentName : "-")</td>
+                        <td class="small">@t.Description</td>
+                        <td class="small">@(t.RecordedByNavigation?.Username ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

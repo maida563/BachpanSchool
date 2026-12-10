@@ -1,0 +1,332 @@
+@model BachpanSchool.Models.StudentChargeFormViewModel
+
+@{
+    ViewData["Title"] = "Add Charge or Fee Discount";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Add Student Charge / Fee Discount</h2>
+        <p class="text-muted mb-0">
+            Create a charge using the student's actual class fee (Monthly/Annual) plus any extra charge, and optionally include a Fee Discount — or apply a discount to an existing unpaid charge.
+        </p>
+    </div>
+    <a asp-action="Index" asp-route-billingMonthInput="@Model.BillingMonthInput" class="btn btn-outline-secondary">Back to Student Charges</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <strong>Action Mode</strong>
+        <div class="btn-group" role="group">
+            <input type="radio" class="btn-check mode-radio" name="ActionModeToggle" id="modeNewCharge" value="NEW_CHARGE" @(Model.ActionMode != "DISCOUNT_ONLY" ? "checked" : "")>
+            <label class="btn btn-outline-primary" for="modeNewCharge">+ Add New Charge (with Extra Charge &amp; Discount)</label>
+
+            <input type="radio" class="btn-check mode-radio" name="ActionModeToggle" id="modeDiscountOnly" value="DISCOUNT_ONLY" @(Model.ActionMode == "DISCOUNT_ONLY" ? "checked" : "")>
+            <label class="btn btn-outline-success" for="modeDiscountOnly">Apply Fee Discount to Existing Charge</label>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <form asp-action="Create" method="post" id="chargeForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ActionMode" id="actionModeInput" />
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+            <!-- Student & Academic Year Selection (shared) -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Charge.StudentId" class="form-label fw-semibold">Student</label>
+                    <select asp-for="Charge.StudentId" asp-items="Model.Students" class="form-select" id="studentSelect">
+                        <option value="">-- Select Student --</option>
+                    </select>
+                    <span asp-validation-for="Charge.StudentId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Charge.AcademicYearId" class="form-label fw-semibold">Academic Year</label>
+                    <select asp-for="Charge.AcademicYearId" asp-items="Model.AcademicYears" class="form-select" id="yearSelect">
+                        <option value="">-- Select Academic Year --</option>
+                    </select>
+                    <span asp-validation-for="Charge.AcademicYearId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <!-- Live Class Fee Info Banner -->
+            <div class="alert alert-info py-2 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2" id="studentFeeBanner">
+                <div>
+                    <strong id="bannerClassText">Select a student and academic year</strong>
+                    <span class="ms-2" id="bannerFeeText">to automatically load their Class Monthly Fee, Annual Fund, and unpaid charges.</span>
+                </div>
+                <div class="d-flex gap-2" id="quickFillButtons" style="display:none !important;">
+                    <button type="button" class="btn btn-sm btn-outline-dark" id="useMonthlyBtn">Fill Actual Monthly Fee</button>
+                    <button type="button" class="btn btn-sm btn-outline-dark" id="useAnnualBtn">Fill Actual Annual Fee</button>
+                </div>
+            </div>
+
+            <!-- MODE A: NEW CHARGE -->
+            <div id="newChargePanel" style="@(Model.ActionMode == "DISCOUNT_ONLY" ? "display:none;" : "")">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="Charge.ChargeType" class="form-label">Charge Type</label>
+                        <select asp-for="Charge.ChargeType" asp-items="Model.ChargeTypes" class="form-select" id="chargeType">
+                            <option value="">-- Select Type --</option>
+                        </select>
+                        <span asp-validation-for="Charge.ChargeType" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4" id="billingMonthContainer">
+                        <label asp-for="BillingMonthInput" class="form-label">Billing Month</label>
+                        <input asp-for="BillingMonthInput" type="month" class="form-control" />
+                        <span asp-validation-for="BillingMonthInput" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Charge.DueDate" class="form-label">Due Date</label>
+                        <input asp-for="Charge.DueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                        <span asp-validation-for="Charge.DueDate" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="BaseAmount" class="form-label fw-semibold">Actual Fee Amount (Monthly / Annual / Base)</label>
+                        <input asp-for="BaseAmount" class="form-control" type="number" min="0" step="0.01" id="baseAmountInput" />
+                        <div class="form-text">Auto-populated from the student's Class Fee Structure for Monthly Fee or Annual Fund (editable).</div>
+                        <span asp-validation-for="BaseAmount" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ExtraChargeAmount" class="form-label fw-semibold">Extra Charge to Include (Optional)</label>
+                        <input asp-for="ExtraChargeAmount" class="form-control" type="number" min="0" step="0.01" id="extraAmountInput" />
+                        <div class="form-text">Add any extra fee on top of the actual fee (e.g. late fee, lab fee, extra stationery).</div>
+                        <span asp-validation-for="ExtraChargeAmount" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Charge.Description" class="form-label">Description / Remarks (Optional)</label>
+                        <input asp-for="Charge.Description" class="form-control" maxlength="255"
+                               placeholder="Example: Monthly fee with late fine or Exam fee" />
+                        <span asp-validation-for="Charge.Description" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Optional Discount Box inside +Charge -->
+                <div class="card bg-light border mt-4">
+                    <div class="card-header bg-white py-2">
+                        <strong>Optional Fee Discount (Reduce Payable Amount)</strong>
+                    </div>
+                    <div class="card-body row g-3">
+                        <div class="col-md-3">
+                            <label asp-for="NewDiscountAmount" class="form-label">Fee Discount (Rs.)</label>
+                            <input asp-for="NewDiscountAmount" type="number" min="0" step="0.01" class="form-control" id="newDiscountInput" />
+                            <span asp-validation-for="NewDiscountAmount" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="NewDiscountReason" class="form-label">Discount Reason (Optional)</label>
+                            <input asp-for="NewDiscountReason" class="form-control" maxlength="500" placeholder="e.g. Sibling concession, Merit scholarship" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DiscountApprovedBy" class="form-label">Approved By</label>
+                            <select asp-for="DiscountApprovedBy" asp-items="Model.Users" class="form-select">
+                                <option value="">-- Select User --</option>
+                            </select>
+                            <span asp-validation-for="DiscountApprovedBy" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Summary Strip -->
+                <div class="row g-3 mt-3">
+                    <div class="col-md-3">
+                        <div class="rounded border p-3 bg-white">
+                            <div class="small text-muted">Actual Fee</div>
+                            <strong class="fs-5" id="sumBase">0.00</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="rounded border p-3 bg-white">
+                            <div class="small text-muted">+ Extra Charge</div>
+                            <strong class="fs-5 text-primary" id="sumExtra">0.00</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="rounded border p-3 bg-white">
+                            <div class="small text-muted">- Fee Discount</div>
+                            <strong class="fs-5 text-success" id="sumDiscount">0.00</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="rounded border p-3 bg-dark text-white">
+                            <div class="small text-white-50">Net Payable Balance</div>
+                            <strong class="fs-5" id="sumNet">0.00</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODE B: APPLY DISCOUNT TO EXISTING CHARGE -->
+            <div id="discountOnlyPanel" style="@(Model.ActionMode == "DISCOUNT_ONLY" ? "" : "display:none;")">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="TargetChargeId" class="form-label fw-semibold">Select Existing Unpaid Charge</label>
+                        <select asp-for="TargetChargeId" asp-items="Model.ExistingUnpaidCharges" class="form-select" id="targetChargeSelect">
+                            <option value="">-- Select Unpaid Charge --</option>
+                        </select>
+                        <span asp-validation-for="TargetChargeId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Discount Amount (Rs.)</label>
+                        <input type="number" min="0.01" step="0.01" class="form-control" id="discountOnlyAmountInput"
+                               value="@(Model.NewDiscountAmount > 0 ? Model.NewDiscountAmount.ToString("0.00") : "")" />
+                        <div class="form-text">Cannot exceed the selected charge's remaining balance due.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Discount Reason</label>
+                        <input type="text" class="form-control" id="discountOnlyReasonInput" maxlength="500"
+                               value="@Model.NewDiscountReason" placeholder="e.g. Principal approved fee concession" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Approved By</label>
+                        <select class="form-select" id="discountOnlyUserSelect">
+                            <option value="">-- Select User --</option>
+                            @foreach (var u in Model.Users)
+                            {
+                                <option value="@u.Value" selected="@(Model.DiscountApprovedBy?.ToString() == u.Value ? "selected" : null)">@u.Text</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a asp-action="Index" class="btn btn-light border">Cancel</a>
+                <button type="submit" class="btn btn-primary px-4" id="submitChargeBtn">Save Charge</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            let classMonthlyFee = @Model.ClassMonthlyFee.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            let classAnnualFund = @Model.ClassAnnualFund.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            function toggleMode() {
+                const mode = $("input[name='ActionModeToggle']:checked").val() || "NEW_CHARGE";
+                $("#actionModeInput").val(mode);
+                const isDiscountOnly = mode === "DISCOUNT_ONLY";
+                $("#newChargePanel").toggle(!isDiscountOnly);
+                $("#discountOnlyPanel").toggle(isDiscountOnly);
+                $("#submitChargeBtn")
+                    .text(isDiscountOnly ? "Apply Fee Discount" : "Save Charge")
+                    .toggleClass("btn-success", isDiscountOnly)
+                    .toggleClass("btn-primary", !isDiscountOnly);
+            }
+
+            function toggleBillingMonth() {
+                const isMonthly = $("#chargeType").val() === "MONTHLY_FEE";
+                $("#billingMonthContainer").toggle(isMonthly);
+            }
+
+            function autoFillBaseByType(forceFill) {
+                const type = $("#chargeType").val();
+                if (type === "MONTHLY_FEE") {
+                    if (forceFill || parseFloat($("#baseAmountInput").val() || "0") === 0) {
+                        $("#baseAmountInput").val(Number(classMonthlyFee).toFixed(2));
+                    }
+                } else if (type === "ANNUAL_FUND") {
+                    if (forceFill || parseFloat($("#baseAmountInput").val() || "0") === 0) {
+                        $("#baseAmountInput").val(Number(classAnnualFund).toFixed(2));
+                    }
+                } else if (forceFill) {
+                    // For EXAM_FEE, OTHER, ADMISSION, TUITION, PURCHASE: do not carry over Monthly/Annual fee
+                    $("#baseAmountInput").val("0.00");
+                }
+                updateSummary();
+            }
+
+            function updateSummary() {
+                const b = parseFloat($("#baseAmountInput").val()) || 0;
+                const e = parseFloat($("#extraAmountInput").val()) || 0;
+                const d = parseFloat($("#newDiscountInput").val()) || 0;
+                const net = Math.max(0, b + e - d);
+
+                $("#sumBase").text(b.toFixed(2));
+                $("#sumExtra").text(e.toFixed(2));
+                $("#sumDiscount").text(d.toFixed(2));
+                $("#sumNet").text(net.toFixed(2));
+            }
+
+            function loadStudentFeeInfo(forceFillBase) {
+                const studentId = $("#studentSelect").val();
+                const yearId = $("#yearSelect").val();
+                if (!studentId) {
+                    $("#bannerClassText").text("Select a student and academic year");
+                    $("#bannerFeeText").text("to automatically load their Class Monthly Fee, Annual Fund, and unpaid charges.");
+                    $("#quickFillButtons").attr("style", "display:none !important;");
+                    return;
+                }
+
+                $.getJSON('@Url.Action("GetStudentFeeInfo", "StudentCharges")', { studentId: studentId, academicYearId: yearId })
+                    .done(function (res) {
+                        classMonthlyFee = Number(res.monthlyFee || 0);
+                        classAnnualFund = Number(res.annualFund || 0);
+
+                        if (res.found) {
+                            $("#bannerClassText").text("Class: " + res.className + " / " + res.sectionName);
+                            $("#bannerFeeText").text("Actual Monthly Fee: Rs. " + classMonthlyFee.toFixed(2) + " | Actual Annual Fund: Rs. " + classAnnualFund.toFixed(2));
+                            $("#quickFillButtons").removeAttr("style");
+                        } else {
+                            $("#bannerClassText").text("No enrollment found for selected year");
+                            $("#bannerFeeText").text("Enter fee amount manually.");
+                            $("#quickFillButtons").attr("style", "display:none !important;");
+                        }
+
+                        const currentTarget = $("#targetChargeSelect").val();
+                        const $target = $("#targetChargeSelect");
+                        $target.empty().append($("<option>").val("").text("-- Select Unpaid Charge --"));
+                        (res.unpaidCharges || []).forEach(function (c) {
+                            const opt = $("<option>").val(c.chargeId).text(c.label);
+                            if (String(c.chargeId) === String(currentTarget)) {
+                                opt.prop("selected", true);
+                            }
+                            $target.append(opt);
+                        });
+
+                        autoFillBaseByType(forceFillBase);
+                    });
+            }
+
+            $(".mode-radio").on("change", toggleMode);
+            $("#chargeType").on("change", function () {
+                toggleBillingMonth();
+                autoFillBaseByType(true);
+            });
+            $("#studentSelect, #yearSelect").on("change", function () {
+                loadStudentFeeInfo(true);
+            });
+            $("#useMonthlyBtn").on("click", function () {
+                $("#baseAmountInput").val(Number(classMonthlyFee).toFixed(2));
+                updateSummary();
+            });
+            $("#useAnnualBtn").on("click", function () {
+                $("#baseAmountInput").val(Number(classAnnualFund).toFixed(2));
+                updateSummary();
+            });
+            $("#baseAmountInput, #extraAmountInput, #newDiscountInput").on("input change", updateSummary);
+
+            // Sync Discount-Only inputs into shared form fields before submit
+            $("#chargeForm").on("submit", function () {
+                if ($("#actionModeInput").val() === "DISCOUNT_ONLY") {
+                    $("#newDiscountInput").val($("#discountOnlyAmountInput").val() || "0");
+                    $("input[name='NewDiscountReason']").val($("#discountOnlyReasonInput").val() || "");
+                    $("select[name='DiscountApprovedBy']").val($("#discountOnlyUserSelect").val() || "");
+                }
+            });
+
+            toggleMode();
+            toggleBillingMonth();
+            updateSummary();
+            if ($("#studentSelect").val()) {
+                loadStudentFeeInfo(false);
+            }
+        });
+    </script>
+}

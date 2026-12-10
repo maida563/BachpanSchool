@@ -1,0 +1,86 @@
+@model StockReceiveViewModel
+@{
+    ViewData["Title"] = "Receive Stock";
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Receive Stock</h2>
+        <p class="text-muted">Books, copies, stationery or uniforms bought from a supplier. The cost can be recorded as an expense, paid from the school's Total Budget, in the same step.</p>
+    </div>
+    <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary">Back to Stock</a>
+</div>
+
+<div class="card border-0 shadow-sm col-xl-9">
+    <div class="card-body">
+        <form asp-action="Receive" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="ProductId" class="form-label"></label>
+                    <select asp-for="ProductId" asp-items="Model.Products" class="form-select">
+                        <option value="">-- Select item --</option>
+                    </select>
+                    <div class="form-text">Item not listed? <a asp-controller="Products" asp-action="Create">Add a stock item</a> first.</div>
+                    <span asp-validation-for="ProductId" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Quantity" class="form-label"></label>
+                    <input asp-for="Quantity" type="number" min="1" class="form-control" id="qty" />
+                    <span asp-validation-for="Quantity" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="UnitCost" class="form-label"></label>
+                    <input asp-for="UnitCost" type="number" step="0.01" min="0" class="form-control" id="cost" />
+                    <span asp-validation-for="UnitCost" class="text-danger"></span>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Total Cost</label>
+                    <div class="form-control bg-light fw-bold amount" id="total">Rs. 0</div>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ReceivedOn" class="form-label"></label>
+                    <input asp-for="ReceivedOn" type="date" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="Note" class="form-label"></label>
+                    <input asp-for="Note" class="form-control" maxlength="200" placeholder="e.g. Oxford Book Depot, bill #4471" />
+                </div>
+
+                <div class="col-12"><hr class="my-1" /></div>
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input asp-for="RecordExpense" class="form-check-input" id="recExp" />
+                        <label asp-for="RecordExpense" class="form-check-label fw-semibold"></label>
+                    </div>
+                    <div class="form-text">Adds the total cost to Expenses (Books / Stationery / Uniform category).</div>
+                </div>
+                <div class="col-md-6" id="budgetBox">
+                    <label class="form-label">Paid from</label>
+                    <div class="form-control bg-light">School Total Budget &mdash; <strong>Rs. @Model.FundsRemaining.ToString("N0")</strong> left</div>
+                    <div class="form-text">Blocked with "Insufficient amount" if the cost is more than the money left.</div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-box-arrow-in-down me-1"></i>Add to Stock</button>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const q = document.getElementById('qty'), c = document.getElementById('cost'), t = document.getElementById('total');
+            const rec = document.getElementById('recExp'), box = document.getElementById('budgetBox');
+            function calc() { t.textContent = 'Rs. ' + Math.round((parseFloat(q.value) || 0) * (parseFloat(c.value) || 0)).toLocaleString('en-PK'); }
+            function toggle() { box.style.display = rec.checked ? '' : 'none'; }
+            q.addEventListener('input', calc); c.addEventListener('input', calc); rec.addEventListener('change', toggle);
+            calc(); toggle();
+        })();
+    </script>
+}

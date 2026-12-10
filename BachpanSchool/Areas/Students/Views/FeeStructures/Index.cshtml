@@ -1,0 +1,128 @@
+@model BachpanSchool.Models.FeeStructureIndexViewModel
+
+@{
+    ViewData["Title"] = "Class Fee Structures";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Class Fee Structures (Student Module)</h2>
+        <p class="text-muted mb-0">
+            Define default Monthly Fee and Annual Fund for each class. When filling out a New Admission form, these fees are pre-populated automatically.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Create" asp-route-academicYearId="@Model.AcademicYearId" asp-route-classId="@Model.ClassId" class="btn btn-primary">+ Define Class Fee</a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Index" method="get" id="feeStructureFilterForm" class="card border-0 shadow-sm mb-4">
+    <div class="card-body row g-3 align-items-end">
+        <div class="col-md-4">
+            <label asp-for="AcademicYearId" class="form-label">Academic Year</label>
+            <select asp-for="AcademicYearId" asp-items="Model.AcademicYears" class="form-select" onchange="this.form.submit()">
+                <option value="">All Academic Years</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="ClassId" class="form-label">Class</label>
+            <select asp-for="ClassId" asp-items="Model.Classes" class="form-select" onchange="this.form.submit()">
+                <option value="">All Classes</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <a asp-action="Index" asp-route-academicYearId="" class="btn btn-outline-secondary w-100">Show All Years</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.MissingClassesForSelectedYear.Any())
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <strong>Classes without a Fee Structure in the selected session (@Model.MissingClassesForSelectedYear.Count):</strong>
+            @string.Join(", ", Model.MissingClassesForSelectedYear.Select(c => c.ClassName))
+        </div>
+        <div class="d-flex flex-wrap gap-1">
+            @foreach (var cls in Model.MissingClassesForSelectedYear)
+            {
+                <a asp-action="Create"
+                   asp-route-academicYearId="@Model.AcademicYearId"
+                   asp-route-classId="@cls.ClassId"
+                   class="btn btn-sm btn-outline-dark">+ Set @cls.ClassName</a>
+            }
+        </div>
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <strong>Defined Class Fee Structures</strong>
+        <span class="badge bg-secondary">@Model.FeeStructures.Count Record(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Academic Year</th>
+                    <th>Class</th>
+                    <th class="text-end">Default Monthly Fee</th>
+                    <th class="text-end">Default Annual Fund</th>
+                    <th>Effective From</th>
+                    <th>Effective To</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.FeeStructures.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No fee structures defined for the selected filter. Click <strong>+ Define Class Fee</strong> to add one.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var f in Model.FeeStructures)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@f.AcademicYear.YearName</span>
+                                @if (f.AcademicYear.IsCurrent)
+                                {
+                                    <span class="badge bg-success ms-1">Current</span>
+                                }
+                            </td>
+                            <td class="fw-semibold">@f.Class.ClassName</td>
+                            <td class="text-end fw-semibold text-primary">@f.MonthlyFee.ToString("N2")</td>
+                            <td class="text-end fw-semibold text-success">@f.AnnualFund.ToString("N2")</td>
+                            <td>@f.EffectiveFrom.ToString("dd MMM yyyy")</td>
+                            <td>@(f.EffectiveTo?.ToString("dd MMM yyyy") ?? "Ongoing")</td>
+                            <td class="text-nowrap">
+                                <a asp-action="Details" asp-route-id="@f.FeeStructureId" class="btn btn-sm btn-info">Details</a>
+                                <a asp-action="Edit" asp-route-id="@f.FeeStructureId" class="btn btn-sm btn-warning">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@f.FeeStructureId" class="btn btn-sm btn-danger">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

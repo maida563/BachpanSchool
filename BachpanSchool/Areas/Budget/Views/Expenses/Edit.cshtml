@@ -1,0 +1,28 @@
+@model ExpenseFormViewModel
+@{
+    ViewData["Title"] = "Edit Expense";
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Edit Expense</h2>
+        <p class="text-muted">Correct the amount, date, description or budget.</p>
+    </div>
+    <a asp-action="Index" asp-route-academicYearId="@Model.AcademicYearId" class="btn btn-outline-secondary">Back to Expenses</a>
+</div>
+
+<div class="card border-0 shadow-sm col-lg-9">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <partial name="_ExpenseForm" model="Model" />
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a asp-action="Index" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

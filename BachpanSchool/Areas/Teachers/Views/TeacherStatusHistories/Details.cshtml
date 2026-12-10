@@ -1,0 +1,619 @@
+
+@model BachpanSchool.Models.TeacherStatusHistory
+
+@{
+    ViewData["Title"] = "Teacher Status Details";
+
+    var teacher = Model.Teacher;
+
+    var oldStatus = Model.OldStatus?.Trim().ToUpperInvariant() ?? "UNKNOWN";
+    var newStatus = Model.NewStatus?.Trim().ToUpperInvariant() ?? "UNKNOWN";
+    var currentStatus = teacher?.CurrentStatus?.Trim().ToUpperInvariant() ?? "UNKNOWN";
+}
+
+@functions {
+    public string GetStatusClass(string? status)
+    {
+        return status?.Trim().ToUpperInvariant() switch
+        {
+            "ACTIVE" => "status-active",
+            "RESIGNED" => "status-resigned",
+            "TERMINATED" => "status-terminated",
+            _ => "status-unknown"
+        };
+    }
+}
+
+<style>
+    .teacher-page {
+        padding: 28px !important;
+        min-height: 100vh;
+    }
+
+    .teacher-layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .teacher-sidebar {
+        width: 100%;
+        min-height: 570px;
+        background: #1F3657;
+        border-radius: 18px;
+        padding: 24px 22px;
+        box-shadow: 0 4px 15px rgba(31,54,87,.10);
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .school-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 10px 24px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .brand-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: rgba(255,255,255,.13);
+        color: white;
+        font-size: 22px;
+    }
+
+    .brand-name {
+        color: white;
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .brand-subtitle {
+        color: #C5D2E2;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    .sidebar-label {
+        color: #AABBD1;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        margin: 12px 14px 14px;
+    }
+
+    .teacher-sidebar > a.teacher-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 88px;
+        box-sizing: border-box;
+        padding: 18px 16px;
+        margin: 0 0 12px;
+        color: #E0E8F2;
+        background: transparent;
+        border-radius: 13px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-decoration: none;
+        transition: background .2s ease;
+    }
+
+    .teacher-nav i {
+        font-size: 21px;
+    }
+
+    .teacher-sidebar > a.teacher-nav:hover {
+        background: rgba(255,255,255,.10);
+        color: white;
+    }
+
+    .teacher-sidebar > a.teacher-nav.active {
+        background: #E5252A;
+        color: white;
+    }
+
+    .teacher-content {
+        min-width: 0;
+    }
+
+    .status-heading {
+        color: #263449;
+        font-size: 25px;
+        font-weight: 750;
+        margin: 0 0 6px;
+    }
+
+    .status-description {
+        color: #8792A1;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .heading-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .btn-back-teacher,
+    .btn-edit-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 16px;
+        min-height: 42px;
+        border-radius: 8px;
+        text-decoration: none !important;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .btn-back-teacher {
+        background: #F0F2F5;
+        color: #526176 !important;
+        border: 1px solid #E1E6ED;
+    }
+
+    .btn-edit-status {
+        background: #E5252A;
+        color: white !important;
+        border: 1px solid #E5252A;
+    }
+
+    .details-panel {
+        background: white;
+        border-radius: 13px;
+        box-shadow: 0 2px 12px rgba(31,54,87,.05);
+        overflow: hidden;
+        margin-bottom: 23px;
+    }
+
+    .details-panel-header {
+        padding: 20px 22px;
+        border-bottom: 1px solid #EDF0F4;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .details-panel-header h4 {
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 5px;
+        color: #263449;
+    }
+
+    .details-panel-header p {
+        font-size: 12px;
+        color: #8994A3;
+        margin: 0;
+    }
+
+    .details-panel-body {
+        padding: 22px;
+    }
+
+    .details-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .details-field {
+        min-width: 0;
+    }
+
+    .details-label {
+        display: block;
+        color: #8792A1;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        margin-bottom: 8px;
+    }
+
+    .details-value {
+        color: #263449;
+        font-size: 13px;
+        font-weight: 600;
+        background: #F7F8FA;
+        border: 1px solid #EDF0F4;
+        border-radius: 8px;
+        padding: 12px 14px;
+        min-height: 43px;
+        overflow-wrap: anywhere;
+        box-sizing: border-box;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        color: #21834C;
+        background: #E5F6EC;
+    }
+
+    .status-resigned {
+        color: #B77912;
+        background: #FFF2D9;
+    }
+
+    .status-terminated {
+        color: #C8232A;
+        background: #FDE8E8;
+    }
+
+    .status-unknown {
+        color: #64728A;
+        background: #EDF0F5;
+    }
+
+    .status-transition {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .transition-arrow {
+        color: #929DAB;
+        font-size: 16px;
+    }
+
+    .details-reason {
+        min-height: 100px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        font-weight: 500;
+    }
+
+    .details-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        background: #F7F8FA;
+        border: 1px solid #EDF0F4;
+        border-radius: 9px;
+        padding: 14px;
+        color: #64728A;
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 18px;
+    }
+
+    .details-note i {
+        color: #315D9A;
+        font-size: 17px;
+    }
+
+    .details-panel-footer {
+        padding: 15px 22px;
+        border-top: 1px solid #EDF0F4;
+        color: #8792A1;
+        font-size: 11px;
+    }
+
+    @@media (max-width: 1100px) {
+        .details-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .teacher-page {
+            padding: 20px !important;
+        }
+
+        .teacher-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .teacher-sidebar {
+            min-height: auto;
+        }
+
+        .teacher-sidebar > a.teacher-nav {
+            display: inline-flex;
+            width: calc(50% - 8px);
+            vertical-align: top;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .teacher-page {
+            padding: 15px 9px !important;
+        }
+
+        .teacher-sidebar > a.teacher-nav {
+            width: 100%;
+        }
+
+        .details-grid {
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .heading-actions {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        .heading-actions a {
+            flex: 1;
+        }
+
+        .details-panel-body {
+            padding: 17px;
+        }
+
+        .details-panel-header {
+            padding: 17px;
+        }
+    }
+</style>
+
+<div class="teacher-page">
+
+    <div class="teacher-layout">
+
+        <!-- SIDEBAR -->
+
+        <!-- MAIN CONTENT -->
+        <main class="teacher-content">
+
+            <!-- PAGE HEADING -->
+            <div class="page-heading mb-4">
+
+                <div>
+                    <h2 class="status-heading">
+                        Teacher Status Details
+                    </h2>
+
+                    <p class="status-description">
+                        View employment information and recorded status changes for this teacher.
+                    </p>
+                </div>
+
+                <div class="heading-actions">
+
+                    <a asp-action="Index"
+                       class="btn-back-teacher">
+                        <i class="bi bi-arrow-left"></i>
+                        Back to Status History
+                    </a>
+
+                    <a asp-action="Edit"
+                       asp-route-id="@Model.StatusHistoryId"
+                       class="btn-edit-status">
+                        <i class="bi bi-pencil"></i>
+                        Edit
+                    </a>
+
+                </div>
+
+            </div>
+
+            <!-- TEACHER INFORMATION -->
+            <div class="details-panel">
+
+                <div class="details-panel-header">
+                    <div>
+                        <h4>
+                            <i class="bi bi-person me-2"></i>
+                            Teacher Information
+                        </h4>
+
+                        <p>
+                            Basic information about the selected teacher.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="details-panel-body">
+
+                    <div class="details-grid">
+
+                        <div class="details-field">
+                            <label class="details-label">Teacher Name</label>
+
+                            <div class="details-value">
+                                @(teacher?.TeacherName ?? "Not available")
+                            </div>
+                        </div>
+
+                        <div class="details-field">
+                            <label class="details-label">Teacher Code</label>
+
+                            <div class="details-value">
+                                @(teacher?.TeacherCode ?? "Not available")
+                            </div>
+                        </div>
+
+                        <div class="details-field">
+                            <label class="details-label">Phone</label>
+
+                            <div class="details-value">
+                                @(teacher?.Phone ?? "Not available")
+                            </div>
+                        </div>
+
+                        <div class="details-field">
+                            <label class="details-label">Joining Date</label>
+
+                            <div class="details-value">
+                                @(teacher == null
+                                    ? "Not available"
+                                    : teacher.JoiningDate.ToString("dd MMM yyyy"))
+                            </div>
+                        </div>
+
+                        <div class="details-field">
+                            <label class="details-label">Current Employment Status</label>
+
+                            <div class="details-value">
+                                <span class="status-badge @GetStatusClass(currentStatus)">
+                                    @currentStatus
+                                </span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    @if (teacher == null)
+                    {
+                        <div class="details-note">
+                            <i class="bi bi-info-circle"></i>
+                            <span>
+                                Teacher information could not be loaded. The recorded status
+                                history is still displayed below.
+                            </span>
+                        </div>
+                    }
+
+                </div>
+            </div>
+
+            <!-- STATUS CHANGE INFORMATION -->
+            <div class="details-panel">
+
+                <div class="details-panel-header">
+                    <div>
+                        <h4>
+                            <i class="bi bi-arrow-left-right me-2"></i>
+                            Status Change Information
+                        </h4>
+
+                        <p>
+                            Details of this particular employment status transition.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="details-panel-body">
+
+                    <div class="details-grid">
+
+                        <div class="details-field">
+                            <label class="details-label">Previous Status</label>
+
+                            <div class="details-value">
+                                <span class="status-badge @GetStatusClass(oldStatus)">
+                                    @oldStatus
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="details-field">
+                            <label class="details-label">New Status</label>
+
+                            <div class="details-value">
+                                <span class="status-badge @GetStatusClass(newStatus)">
+                                    @newStatus
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="details-field">
+                            <label class="details-label">Effective Date</label>
+
+                            <div class="details-value">
+                                @Model.EffectiveDate.ToString("dd MMMM yyyy")
+                            </div>
+                        </div>
+
+                        <div class="details-field">
+                            <label class="details-label">Notice Given Date</label>
+
+                            <div class="details-value">
+                                @(Model.NoticeGivenDate?.ToString("dd MMMM yyyy") ?? "Not provided")
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="details-note">
+                        <i class="bi bi-info-circle"></i>
+
+                        <span>
+                            Previous Status represents the teacher's status before this
+                            recorded change. New Status represents the status assigned
+                            through this particular record. Current Employment Status
+                            above represents the teacher's present status.
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- REASON -->
+            <div class="details-panel">
+
+                <div class="details-panel-header">
+                    <div>
+                        <h4>
+                            <i class="bi bi-chat-left-text me-2"></i>
+                            Reason for Status Change
+                        </h4>
+
+                        <p>
+                            Reason recorded by the administrator.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="details-panel-body">
+
+                    <label class="details-label">Recorded Reason</label>
+
+                    <div class="details-value details-reason">
+                        @(string.IsNullOrWhiteSpace(Model.Reason)
+                            ? "No reason provided."
+                            : Model.Reason)
+                    </div>
+
+                </div>
+
+                <div class="details-panel-footer">
+                    Bachpan - A Project of City Best School
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>

@@ -1,0 +1,318 @@
+@model BachpanSchool.Models.TeacherPayroll
+
+@{
+    ViewData["Title"] = "Create Teacher Payroll";
+}
+
+<div class="container mt-4">
+    <h2>Create Teacher Payroll</h2>
+
+    <p class="text-muted">
+        Teacher attendance will be fetched automatically from the Teacher Attendance module.
+    </p>
+
+    <hr />
+
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-body">
+
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                        <!-- Teacher -->
+                        <div class="form-group mb-3">
+                            <label for="TeacherId" class="form-label">Teacher</label>
+                            <select name="TeacherId"
+                                    id="TeacherId"
+                                    class="form-select"
+                                    asp-items="ViewBag.TeacherId">
+                                <option value="">-- Select Teacher --</option>
+                            </select>
+                            <span asp-validation-for="TeacherId" class="text-danger"></span>
+                        </div>
+
+                        <!-- Academic Year -->
+                        <div class="form-group mb-3">
+                            <label for="AcademicYearId" class="form-label">Academic Year</label>
+                            <select name="AcademicYearId"
+                                    id="AcademicYearId"
+                                    class="form-select"
+                                    asp-items="ViewBag.AcademicYearId">
+                                <option value="">-- Select Academic Year --</option>
+                            </select>
+                            <span asp-validation-for="AcademicYearId" class="text-danger"></span>
+                        </div>
+
+                        <!-- Salary Month -->
+                        <div class="form-group mb-3">
+                            <label for="SalaryMonth" class="form-label">Salary Month</label>
+                            <input name="SalaryMonth"
+                                   id="SalaryMonth"
+                                   type="date"
+                                   value="@(Model.SalaryMonth == default ? "" : Model.SalaryMonth.ToString("yyyy-MM-dd"))"
+                                   class="form-control"
+                                   required />
+                            <span asp-validation-for="SalaryMonth" class="text-danger"></span>
+                        </div>
+
+                        <!-- Attendance Summary -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-header">
+                                <h5 class="mb-0">Teacher Attendance Summary</h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div id="AttendanceMessage" class="alert alert-info">
+                                    Select a teacher and salary month to fetch attendance.
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="WorkingDays">Working Days</label>
+                                    <input type="number"
+                                           id="WorkingDays"
+                                           class="form-control"
+                                           value="0"
+                                           readonly />
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="PresentDays">Present Days</label>
+                                    <input type="number"
+                                           id="PresentDays"
+                                           class="form-control"
+                                           value="0"
+                                           readonly />
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="AbsentDays">Absent Days</label>
+                                    <input type="number"
+                                           id="AbsentDays"
+                                           class="form-control"
+                                           value="0"
+                                           readonly />
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="LeaveDays">Leave Days</label>
+                                    <input type="number"
+                                           id="LeaveDays"
+                                           class="form-control"
+                                           value="0"
+                                           readonly />
+                                </div>
+
+                                <div class="form-group mb-2">
+                                    <label for="AttendanceDisplay">Attendance Percentage (%)</label>
+                                    <input type="text"
+                                           id="AttendanceDisplay"
+                                           class="form-control"
+                                           value="0.00%"
+                                           readonly />
+                                </div>
+
+                                <small class="text-muted">
+                                    Leave days are excluded from the attendance percentage.
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Base Salary -->
+                        <div class="form-group mb-3">
+                            <label for="BaseSalary" class="form-label">Base Salary (Rs.)</label>
+                            <input name="BaseSalary"
+                                   id="BaseSalary"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   value="@(Model.BaseSalary.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                   class="form-control"
+                                   required />
+                            <span asp-validation-for="BaseSalary" class="text-danger"></span>
+                        </div>
+
+                        <!-- Bonus -->
+                        <div class="form-group mb-3">
+                            <label for="BonusAmount" class="form-label">Bonus Amount (Rs.)</label>
+                            <input name="BonusAmount"
+                                   id="BonusAmount"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   value="@(Model.BonusAmount.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                   class="form-control" />
+                            <span asp-validation-for="BonusAmount" class="text-danger"></span>
+                            <small class="text-muted">Leave as zero if no bonus applies.</small>
+                        </div>
+
+                        <!-- Penalty -->
+                        <div class="form-group mb-3">
+                            <label for="PenaltyAmount" class="form-label">Penalty Amount (Rs.)</label>
+                            <input name="PenaltyAmount"
+                                   id="PenaltyAmount"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   value="@(Model.PenaltyAmount.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                   class="form-control" />
+                            <span asp-validation-for="PenaltyAmount" class="text-danger"></span>
+                            <small class="text-muted">Leave as zero if no penalty applies.</small>
+                        </div>
+
+                        <!-- Net Salary -->
+                        <div class="form-group mb-3">
+                            <label for="NetSalaryDisplay">Net Salary (Rs.)</label>
+                            <input type="text"
+                                   id="NetSalaryDisplay"
+                                   class="form-control"
+                                   value="0.00"
+                                   readonly />
+                            <small class="text-muted">Base Salary + Bonus - Penalty</small>
+                        </div>
+
+                        <!-- Paid Date -->
+                        <div class="form-group mb-3">
+                            <label for="PaidDate" class="form-label">Paid Date</label>
+                            <input name="PaidDate"
+                                   id="PaidDate"
+                                   type="date"
+                                   value="@(Model.PaidDate.HasValue ? Model.PaidDate.Value.ToString("yyyy-MM-dd") : "")"
+                                   class="form-control" />
+                            <span asp-validation-for="PaidDate" class="text-danger"></span>
+                        </div>
+
+                        <!-- Payment Status -->
+                        <div class="form-group mb-3">
+                            <label for="Status" class="form-label">Payment Status</label>
+                            <select name="Status" id="Status" class="form-select">
+                                <option value="UNPAID" selected="@(Model.Status == "UNPAID" || string.IsNullOrEmpty(Model.Status))">Unpaid</option>
+                                <option value="PAID" selected="@(Model.Status == "PAID")">Paid</option>
+                            </select>
+                            <span asp-validation-for="Status" class="text-danger"></span>
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary" id="SavePayrollButton">
+                                Save Payroll
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        const attendanceUrl = '@Url.Action("GetMonthlyAttendance", "TeacherPayrolls")';
+
+        async function fetchAttendance() {
+            const teacherId = document.getElementById("TeacherId").value;
+            const salaryMonth = document.getElementById("SalaryMonth").value;
+            const message = document.getElementById("AttendanceMessage");
+
+            function resetAttendance() {
+                document.getElementById("WorkingDays").value = 0;
+                document.getElementById("PresentDays").value = 0;
+                document.getElementById("AbsentDays").value = 0;
+                document.getElementById("LeaveDays").value = 0;
+                document.getElementById("AttendanceDisplay").value = "0.00%";
+            }
+
+            if (!teacherId || !salaryMonth) {
+                resetAttendance();
+                message.className = "alert alert-info";
+                message.textContent = "Select a teacher and salary month to fetch attendance.";
+                return;
+            }
+
+            const [year, month] = salaryMonth.split("-").map(Number);
+
+            message.className = "alert alert-info";
+            message.textContent = "Fetching attendance...";
+
+            try {
+                const params = new URLSearchParams({
+                    teacherId: teacherId,
+                    year: year,
+                    month: month
+                });
+
+                const response = await fetch(`${attendanceUrl}?${params}`);
+
+                if (!response.ok) {
+                    throw new Error("Unable to fetch attendance.");
+                }
+
+                const data = await response.json();
+
+                document.getElementById("WorkingDays").value = data.workingDays;
+                document.getElementById("PresentDays").value = data.presentDays;
+                document.getElementById("AbsentDays").value = data.absentDays;
+                document.getElementById("LeaveDays").value = data.leaveDays;
+                document.getElementById("AttendanceDisplay").value =
+                    Number(data.attendancePercentage).toFixed(2) + "%";
+
+                if (!data.hasRecords) {
+                    message.className = "alert alert-warning";
+                    message.textContent =
+                        "No attendance records found for this teacher and month. Add attendance before saving payroll.";
+                } else {
+                    message.className = "alert alert-success";
+                    message.textContent = "Attendance fetched successfully.";
+                }
+            } catch (error) {
+                resetAttendance();
+                message.className = "alert alert-danger";
+                message.textContent = error.message;
+            }
+        }
+
+        document.getElementById("TeacherId")
+            .addEventListener("change", fetchAttendance);
+
+        document.getElementById("SalaryMonth")
+            .addEventListener("change", fetchAttendance);
+
+        function calculateSalary() {
+            const baseSalary =
+                parseFloat(document.getElementById("BaseSalary").value) || 0;
+
+            const bonus =
+                parseFloat(document.getElementById("BonusAmount").value) || 0;
+
+            const penalty =
+                parseFloat(document.getElementById("PenaltyAmount").value) || 0;
+
+            const netSalary = baseSalary + bonus - penalty;
+
+            document.getElementById("NetSalaryDisplay").value =
+                netSalary.toFixed(2);
+        }
+
+        document.querySelectorAll(
+            "#BaseSalary, #BonusAmount, #PenaltyAmount"
+        ).forEach(function (input) {
+            input.addEventListener("input", calculateSalary);
+        });
+
+        calculateSalary();
+
+        // If the form is returned after a validation error, fetch the attendance again.
+        if (document.getElementById("TeacherId").value &&
+            document.getElementById("SalaryMonth").value) {
+            fetchAttendance();
+        }
+    </script>
+}

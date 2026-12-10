@@ -1,0 +1,34 @@
+@model BachpanSchool.Models.FeeStructure
+
+@{
+    ViewData["Title"] = "Delete Fee Structure";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1 text-danger">Delete Fee Structure</h2>
+        <p class="text-muted mb-0">Confirm removal of this class fee structure.</p>
+    </div>
+    <a asp-action="Index" asp-route-academicYearId="@Model.AcademicYearId" class="btn btn-outline-secondary">Back to Fee Structures</a>
+</div>
+
+<div class="card border-0 shadow-sm col-md-6">
+    <div class="card-body">
+        <div class="alert alert-danger">
+            Are you sure you want to delete the fee structure for <strong>@Model.Class.ClassName (@Model.AcademicYear.YearName)</strong>?
+        </div>
+
+        <dl class="row mb-4">
+            <dt class="col-sm-5">Monthly Fee</dt>
+            <dd class="col-sm-7">@Model.MonthlyFee.ToString("N2")</dd>
+            <dt class="col-sm-5">Annual Fund</dt>
+            <dd class="col-sm-7">@Model.AnnualFund.ToString("N2")</dd>
+        </dl>
+
+        <form asp-action="Delete" asp-route-id="@Model.FeeStructureId" method="post" class="d-flex gap-2">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger">Confirm Delete</button>
+            <a asp-action="Index" asp-route-academicYearId="@Model.AcademicYearId" class="btn btn-light border">Cancel</a>
+        </form>
+    </div>
+</div>

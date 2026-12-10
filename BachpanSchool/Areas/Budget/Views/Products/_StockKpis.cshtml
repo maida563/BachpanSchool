@@ -1,0 +1,19 @@
+@model StockListViewModel
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body">
+        <div class="kpi-label">Items</div><div class="kpi-value">@Model.Rows.Count</div>
+        <div class="kpi-sub">@Model.TotalUnits.ToString("N0") units in stock</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body">
+        <div class="kpi-label">Stock Value</div><div class="kpi-value">Rs. @Model.TotalValue.ToString("N0")</div>
+        <div class="kpi-sub">At last purchase cost</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body">
+        <div class="kpi-label">Low Stock</div><div class="kpi-value" style="color:var(--status-warn)">@Model.LowCount</div>
+        <div class="kpi-sub"><i class="bi bi-exclamation-triangle"></i> At or below alert level</div>
+    </div></div></div>
+    <div class="col-6 col-xl-3"><div class="card kpi-card h-100"><div class="card-body">
+        <div class="kpi-label">Out of Stock</div><div class="kpi-value text-danger">@Model.OutCount</div>
+        <div class="kpi-sub"><i class="bi bi-x-octagon"></i> Nothing left to sell</div>
+    </div></div></div>
+</div>

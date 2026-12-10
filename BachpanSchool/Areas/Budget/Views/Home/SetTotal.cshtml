@@ -1,0 +1,144 @@
+@model SetTotalBudgetViewModel
+@{
+    ViewData["Title"] = "Total School Budget";
+    var remaining = Math.Max(0m, Model.TotalBudget - Model.AlreadySpent);
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Total School Budget</h2>
+        <p class="text-muted">Total Budget = money the school already has + everything it receives (student fees, store sales and other funds). Every expense is deducted from it, and spending can never be more than it.</p>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label class="small text-muted fw-semibold" for="yearSel">Academic Year</label>
+        <select id="yearSel" name="academicYearId" asp-items="Model.Years" class="form-select" onchange="this.form.submit()"></select>
+    </form>
+</div>
+
+<partial name="_Alerts" />
+
+<!-- Total Budget breakdown -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3 text-center align-items-center">
+            <div class="col-6 col-lg-2"><div class="kpi-label">Already had</div><div class="fw-bold amount">Rs. @Model.TotalAmount.ToString("N0")</div></div>
+            <div class="col-6 col-lg-2"><div class="kpi-label">Student fees received</div><div class="fw-bold amount text-success">+ Rs. @Model.FeeIncome.ToString("N0")</div></div>
+            <div class="col-6 col-lg-2"><div class="kpi-label">Store sales</div><div class="fw-bold amount text-success">+ Rs. @Model.StoreIncome.ToString("N0")</div></div>
+            <div class="col-6 col-lg-2"><div class="kpi-label">Other funds</div><div class="fw-bold amount text-success">+ Rs. @Model.OtherFunds.ToString("N0")</div></div>
+            <div class="col-6 col-lg-2 border-start"><div class="kpi-label">Total Budget</div><div class="fs-5 fw-bold amount">Rs. @Model.TotalBudget.ToString("N0")</div></div>
+            <div class="col-6 col-lg-2"><div class="kpi-label">Spent / Remaining</div><div class="fw-bold amount">Rs. @Model.AlreadySpent.ToString("N0")</div><div class="small @(remaining == 0 ? "text-danger fw-semibold" : "text-muted")">Rs. @remaining.ToString("N0") left</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3"><strong>1. Money the school already has (@Model.YearName)</strong></div>
+            <div class="card-body">
+                <form asp-action="SetTotal" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <input type="hidden" asp-for="AcademicYearId" />
+                    <div class="mb-3">
+                        <label asp-for="TotalAmount" class="form-label"></label>
+                        <input asp-for="TotalAmount" type="number" step="1" min="0" class="form-control form-control-lg" />
+                        <span asp-validation-for="TotalAmount" class="text-danger"></span>
+                        <div class="form-text">Cash / bank balance at the start of the session. Enter 0 if the school starts with nothing.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <input asp-for="Notes" class="form-control" maxlength="300" placeholder="e.g. Bank balance on 1 April" />
+                    </div>
+                    <button type="submit" class="btn btn-danger px-4">Save</button>
+                    <a asp-action="Index" asp-route-academicYearId="@Model.AcademicYearId" class="btn btn-light border">Cancel</a>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3"><strong>2. Add other funds received</strong></div>
+            <div class="card-body">
+                <form asp-action="AddFund" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="AcademicYearId" value="@Model.AcademicYearId" />
+                    <div class="col-md-7">
+                        <label asp-for="FundSource" class="form-label"></label>
+                        <input asp-for="FundSource" class="form-control" maxlength="100" required placeholder="e.g. Donation, Government grant" />
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="FundAmount" class="form-label"></label>
+                        <input asp-for="FundAmount" type="number" step="1" min="1" class="form-control" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="FundDate" class="form-label"></label>
+                        <input asp-for="FundDate" type="date" class="form-control" />
+                    </div>
+                    <div class="col-md-7">
+                        <label asp-for="FundDescription" class="form-label"></label>
+                        <input asp-for="FundDescription" class="form-control" maxlength="300" />
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-success"><i class="bi bi-plus-circle me-1"></i>Add to Total Budget</button></div>
+                </form>
+                <div class="form-text mt-2">Student fees and store sales are added automatically when they are received.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white py-3"><strong>Other funds received in @Model.YearName</strong></div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th>Date</th><th>Received from</th><th>Description</th><th class="text-end">Amount</th><th></th></tr></thead>
+                    <tbody>
+                        @if (!Model.Funds.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">No other funds recorded yet.</td></tr>
+                        }
+                        @foreach (var f in Model.Funds)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@f.FundDate.ToString("dd MMM yyyy")</td>
+                                <td class="fw-semibold">@f.Source</td>
+                                <td class="small text-muted">@f.Description</td>
+                                <td class="text-end amount">Rs. @f.Amount.ToString("N0")</td>
+                                <td class="text-end">
+                                    <form asp-action="DeleteFund" asp-route-id="@f.FundId" method="post" class="d-inline" onsubmit="return confirm('Remove this fund from the Total Budget?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white py-3"><strong>For reference</strong></div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <tbody>
+                        <tr>
+                            <td><i class="bi bi-people me-1"></i>Expected student fee income<div class="small text-muted">Fee structures &times; @Model.EnrolledStudents enrolled students (monthly fee &times; months + annual fund)</div></td>
+                            <td class="text-end fw-bold amount">Rs. @Model.ExpectedFeeIncome.ToString("N0")</td>
+                        </tr>
+                        <tr>
+                            <td><i class="bi bi-person-badge me-1"></i>Yearly teacher salary bill<div class="small text-muted">@Model.ActiveTeachers active teacher(s) &times; monthly salary &times; months</div></td>
+                            <td class="text-end fw-bold amount">Rs. @Model.YearlySalaryBill.ToString("N0")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="alert alert-info small mb-0">
+            <i class="bi bi-shield-check me-1"></i>
+            <strong>Spending rule:</strong> teacher salaries, stock purchases and other expenses are deducted from the Total Budget.
+            If there is not enough money left, the payment is blocked with an <strong>Insufficient amount</strong> alert, so the spent and remaining amounts are never negative.
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

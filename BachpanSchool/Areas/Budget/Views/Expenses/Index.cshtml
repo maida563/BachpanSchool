@@ -1,0 +1,117 @@
+@model ExpenseListViewModel
+@{
+    var act = Model.ActivitiesMode;
+    ViewData["Title"] = act ? "Co-curricular Activities" : "Expenses";
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">@(act ? "Co-curricular Activities" : "Expenses")</h2>
+        <p class="text-muted">
+            @(act ? "Sports day, trips, functions and competitions - each activity cost is recorded as a Co-curricular expense."
+                  : "Every amount the school spends. Admin enters expenses and charges them to a budget.")
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (!act)
+        {
+            <a asp-action="ImportPayroll" asp-route-academicYearId="@Model.AcademicYearId" class="btn btn-outline-primary"><i class="bi bi-cash-coin me-1"></i>Post Salaries</a>
+        }
+        <a asp-action="Create" asp-route-academicYearId="@Model.AcademicYearId" asp-route-activities="@(act ? "true" : null)" class="btn btn-danger">
+            + @(act ? "Add Activity Expense" : "Add Expense")
+        </a>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+<form method="get" id="expensesFilterForm" class="filter-bar">
+    <div>
+        <label class="form-label">Academic Year</label>
+        <select name="academicYearId" asp-items="Model.Years" class="form-select" onchange="this.form.submit()"></select>
+    </div>
+    @if (!act)
+    {
+        <div>
+            <label class="form-label">Category</label>
+            <select name="budgetCategoryId" asp-items="Model.Categories" class="form-select" onchange="this.form.submit()">
+                <option value="">All categories</option>
+            </select>
+        </div>
+    }
+    <div>
+        <label class="form-label">Month</label>
+        <input type="month" name="month" value="@Model.Month" class="form-control" onchange="this.form.submit()" />
+    </div>
+    <div class="flex-grow-1">
+        <label class="form-label">Search</label>
+        <input type="search" name="search" value="@Model.Search" id="expenseSearchInput" class="form-control" placeholder="Description contains..." />
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="@(act ? "Activities" : "Index")" class="btn btn-light border">Reset</a>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var timer;
+        var input = document.getElementById('expenseSearchInput');
+        if (input) {
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () { document.getElementById('expensesFilterForm').submit(); }, 550);
+            });
+        }
+    })();
+</script>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <strong>@Model.Expenses.Count record(s)</strong>
+        <span class="fw-bold amount">Total: Rs. @Model.Total.ToString("N0")</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    @if (!act) { <th>Category</th> }
+                    <th>Recorded By</th>
+                    <th class="text-end">Amount</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Expenses.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No expenses match these filters.</td></tr>
+                }
+                @foreach (var e in Model.Expenses)
+                {
+                    <tr>
+                        <td class="text-nowrap">@e.ExpenseDate.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @e.Description
+                            @if (e.Description.Contains("[PAYROLL#"))
+                            {
+                                <span class="status-pill info ms-1"><i class="bi bi-person-badge"></i> From payroll</span>
+                            }
+                            else if (e.Description.Contains("[STOCK#"))
+                            {
+                                <span class="status-pill info ms-1"><i class="bi bi-box-seam"></i> Stock purchase</span>
+                            }
+                        </td>
+                        @if (!act) { <td>@(e.BudgetCategory != null ? BudgetText.Pretty(e.BudgetCategory.CategoryName) : "-")</td> }
+                        <td>@(e.RecordedByNavigation?.Username ?? "-")</td>
+                        <td class="text-end amount">@e.Amount.ToString("N0")</td>
+                        <td class="text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@e.ExpenseId" class="btn btn-sm btn-warning">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@e.ExpenseId" class="btn btn-sm btn-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

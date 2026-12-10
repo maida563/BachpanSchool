@@ -1,0 +1,6 @@
+{
+  "IsEnabled": true,
+  "DefaultLateFeeAmount": 100,
+  "GraceDays": 0,
+  "Label": "Late Fee Extra Charge"
+}

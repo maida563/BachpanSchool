@@ -1,0 +1,82 @@
+@model BachpanSchool.Models.Class
+
+@{
+    ViewData["Title"] = "Class Details";
+    int activeStudents = ViewBag.ActiveStudentCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Class Details: @Model.ClassName</h2>
+        <p class="text-muted mb-0">Sections, active enrollment count, and defined fee structures for this class.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.ClassId" class="btn btn-warning">Edit</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Classes</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="small text-muted">Class Name</div>
+                <div class="fs-5 fw-bold">@Model.ClassName</div>
+                <div class="small text-muted mt-2">Display Order: <strong>@Model.DisplayOrder</strong></div>
+                <div class="small text-muted">Active Students: <strong>@activeStudents</strong></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Sections</strong>
+                <a asp-controller="Sections" asp-action="Create" asp-route-classId="@Model.ClassId" class="btn btn-sm btn-outline-primary">+ Add Section</a>
+            </div>
+            <div class="card-body">
+                @if (!Model.Sections.Any())
+                {
+                    <p class="text-muted mb-0">No sections added for this class yet.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var sec in Model.Sections)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span>@sec.SectionName</span>
+                                <span class="badge @(sec.IsActive ? "bg-success" : "bg-secondary")">@(sec.IsActive ? "Active" : "Inactive")</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Fee Structures</strong>
+                <a asp-controller="FeeStructures" asp-action="Create" asp-route-classId="@Model.ClassId" class="btn btn-sm btn-outline-info">+ Define Fee</a>
+            </div>
+            <div class="card-body">
+                @if (!Model.FeeStructures.Any())
+                {
+                    <p class="text-muted mb-0">No fee structures defined for this class yet.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var fee in Model.FeeStructures.OrderByDescending(f => f.AcademicYear.IsCurrent))
+                        {
+                            <li class="list-group-item px-0">
+                                <div class="fw-semibold">@fee.AcademicYear.YearName</div>
+                                <small class="text-muted">Monthly: @fee.MonthlyFee.ToString("N2") | Annual: @fee.AnnualFund.ToString("N2")</small>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

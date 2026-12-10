@@ -1,0 +1,184 @@
+﻿@model BachpanSchool.Models.StudentPromotionViewModel
+@{
+    ViewData["Title"] = "Student Promotion";
+    var sectionOptions = Model.Sections;
+}
+
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1">Student Promotion</h2>
+            <p class="text-muted mb-0">Review the combined result of all three terms, decide promotion or repetition, and generate the next year's annual fund.</p>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+    <form asp-area="Students" asp-controller="StudentPromotion" asp-action="Index" method="get" class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Source Academic Year</label>
+                    <select name="sourceAcademicYearId" class="form-select" asp-items="Model.AcademicYears">
+                        <option value="">Select source year</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Target Academic Year</label>
+                    <select name="targetAcademicYearId" class="form-select" asp-items="Model.AcademicYears">
+                        <option value="">Select target year</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Class</label>
+                    <select name="classId" class="form-select" asp-items="Model.Classes">
+                        <option value="">Select class</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">Load Students &amp; Results</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.TargetAcademicYearId <= 0)
+    {
+        <div class="alert alert-warning">
+            Create the next academic year first from <a asp-controller="StudentCharges" asp-action="NextSession" class="alert-link">Fee Increase &amp; Session</a>.
+            Leave “Carry all active students forward” unchecked; this page will perform result-based promotion and annual fee generation.
+        </div>
+    }
+
+    @if (Model.Students.Count > 0)
+    {
+        <form asp-area="Students" asp-controller="StudentPromotion" asp-action="Apply" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="SourceAcademicYearId" />
+            <input type="hidden" asp-for="TargetAcademicYearId" />
+            <input type="hidden" asp-for="ClassId" />
+
+            <div class="card shadow-sm mb-3">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h5 class="mb-1">@Model.ClassName</h5>
+                        <div class="text-muted small">From @Model.SourceYearName to @Model.TargetYearName</div>
+                    </div>
+                    <div style="min-width:240px">
+                        <label asp-for="AnnualFeeDueDate" class="form-label">Annual Fee Due Date</label>
+                        <input asp-for="AnnualFeeDueDate" type="date" class="form-control" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                Combined percentage = (1st + 2nd + 3rd term obtained marks) ÷ (1st + 2nd + 3rd term total marks) × 100.
+                The pass threshold is 40%, matching the existing examination result service. Missing term sheets or marks are shown as Incomplete.
+                Failed students are not automatically repeated; the administrator must select a decision.
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student</th>
+                                <th>Current Class / Roll</th>
+                                <th>Initial Destination</th>
+                                <th class="text-end">Combined Marks</th>
+                                <th class="text-end">Percentage</th>
+                                <th>Result</th>
+                                <th>Decision</th>
+                                <th>Destination Section</th>
+                                <th>New Roll No.</th>
+                                <th class="text-end">Annual Fund Preview</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.Students.Count; i++)
+                            {
+                                var student = Model.Students[i];
+                                <tr>
+                                    <td>
+                                        <strong>@student.StudentName</strong>
+                                        <div class="small text-muted">@student.AdmissionNo · @student.FatherName</div>
+                                        <input type="hidden" asp-for="Students[i].EnrollmentId" />
+                                        <input type="hidden" asp-for="Students[i].StudentId" />
+                                        <input type="hidden" asp-for="Students[i].AdmissionNo" />
+                                        <input type="hidden" asp-for="Students[i].StudentName" />
+                                    </td>
+                                    <td>
+                                        @Model.ClassName
+                                        <div class="small text-muted">Roll: @student.CurrentRollNo · Section: @student.CurrentSectionName</div>
+                                    </td>
+                                    <td>@student.TargetClassName</td>
+                                    <td class="text-end">
+                                        @student.ObtainedMarks.ToString("0.##") / @student.TotalMarks.ToString("0.##")
+                                    </td>
+                                    <td class="text-end fw-semibold">@student.Percentage.ToString("0.00")%</td>
+                                    <td>
+                                        @if (student.ResultStatus == "PASS")
+                                        {
+                                            <span class="badge bg-success">PASS</span>
+                                        }
+                                        else if (student.ResultStatus == "FAIL")
+                                        {
+                                            <span class="badge bg-danger">FAIL</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">INCOMPLETE</span>
+                                        }
+                                        <input type="hidden" asp-for="Students[i].ResultStatus" />
+                                        <input type="hidden" asp-for="Students[i].ObtainedMarks" />
+                                        <input type="hidden" asp-for="Students[i].TotalMarks" />
+                                        <input type="hidden" asp-for="Students[i].Percentage" />
+                                    </td>
+                                    <td style="min-width:130px">
+                                        <select asp-for="Students[i].Decision" class="form-select form-select-sm">
+                                            <option value="PENDING">Select decision</option>
+                                            <option value="PROMOTE">Promote</option>
+                                            <option value="REPEAT">Repeat class</option>
+                                        </select>
+                                    </td>
+                                    <td style="min-width:190px">
+                                        <select asp-for="Students[i].TargetSectionId" class="form-select form-select-sm"
+                                                asp-items="sectionOptions">
+                                            <option value="">Select section</option>
+                                        </select>
+                                    </td>
+                                    <td style="min-width:110px">
+                                        <input asp-for="Students[i].NewRollNo" class="form-control form-control-sm" />
+                                    </td>
+                                    <td class="text-end">
+                                        Rs. @student.AnnualFund.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small text-muted">The final annual fund is recalculated on submission from Fee Structure using each student's selected destination class and target year. Existing paid/discounted annual charges are not overwritten.</div>
+                    <button type="submit" class="btn btn-success"
+                            onclick="return confirm('Apply the selected promotion/repetition decisions and create/update annual fee charges?');">
+                        Apply Promotion &amp; Generate Annual Fees
+                    </button>
+                </div>
+            </div>
+        </form>
+    }
+    else if (Model.SourceAcademicYearId > 0 && Model.TargetAcademicYearId > 0 && Model.ClassId > 0)
+    {
+        <div class="alert alert-warning">No active students were found for the selected class and source academic year.</div>
+    }
+</div>
+

@@ -1,0 +1,31 @@
+@model StockRow
+@{
+    ViewData["Title"] = "Delete Stock Item";
+    var hasHistory = (bool)(ViewBag.HasHistory ?? false);
+    var p = Model.Product;
+}
+<div class="page-head">
+    <div><h2 class="mb-1">Delete Stock Item</h2><p class="text-muted">Please confirm.</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Stock</a>
+</div>
+<div class="card border-0 shadow-sm col-lg-7">
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-4">Item</dt><dd class="col-sm-8">@p.ProductName</dd>
+            <dt class="col-sm-4">Type</dt><dd class="col-sm-8">@BudgetText.Pretty(Model.CategoryName)</dd>
+            <dt class="col-sm-4">Class / Subject</dt><dd class="col-sm-8">@(p.Class?.ClassName ?? "-")@(p.Subject != null ? " · " + p.Subject.SubjectName : "")</dd>
+            <dt class="col-sm-4">For / Size</dt><dd class="col-sm-8">@BudgetText.GenderLabel(p.Gender)@(p.Size != null ? " · " + p.Size : "")</dd>
+            <dt class="col-sm-4">Available</dt><dd class="col-sm-8">@Model.Available</dd>
+        </dl>
+        @if (hasHistory)
+        {
+            <div class="alert alert-info">This item has stock or sales history, so it will be <strong>deactivated</strong> (hidden) instead of deleted. Its history stays in the ledger.</div>
+        }
+        <form asp-action="Delete" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@p.ProductId" />
+            <button type="submit" class="btn btn-danger">@(hasHistory ? "Deactivate item" : "Yes, delete")</button>
+            <a asp-action="Index" class="btn btn-light border">Cancel</a>
+        </form>
+    </div>
+</div>

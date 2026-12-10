@@ -1,0 +1,57 @@
+@model List<StockRow>
+@{
+    var showClass = (bool)(ViewData["ShowClass"] ?? true);
+}
+<div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Item</th>
+                <th>Type</th>
+                @if (showClass) { <th>Class / Subject</th> }
+                <th>For / Size</th>
+                <th class="text-end">Sale Price</th>
+                <th class="text-center">Received</th>
+                <th class="text-center">Sold</th>
+                <th class="text-center">Available</th>
+                <th class="text-end">Stock Value</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="11" class="text-center text-muted py-4">No stock items found. Use <strong>+ Add Stock Item</strong> to create one.</td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                var p = r.Product;
+                <tr class="@(p.IsActive ? "" : "text-muted")">
+                    <td class="fw-semibold">
+                        @p.ProductName
+                        @if (!p.IsActive) { <span class="badge bg-light text-dark border ms-1">Inactive</span> }
+                    </td>
+                    <td>@BudgetText.Pretty(r.CategoryName)</td>
+                    @if (showClass)
+                    {
+                        <td>@(p.Class?.ClassName ?? "-")@(p.Subject != null ? " · " + p.Subject.SubjectName : "")</td>
+                    }
+                    <td>@(p.Gender != null ? BudgetText.GenderLabel(p.Gender) : "-")@(p.Size != null ? " · " + p.Size : "")</td>
+                    <td class="text-end amount">@p.SalePrice.ToString("N0")</td>
+                    <td class="text-center amount">@r.Received</td>
+                    <td class="text-center amount">@r.Sold</td>
+                    <td class="text-center amount fw-bold">@r.Available <div class="small text-muted fw-normal">alert at @p.ReorderLevel</div></td>
+                    <td class="text-end amount">@r.StockValue.ToString("N0")</td>
+                    <td><partial name="_StockStatus" model="r.Status" /></td>
+                    <td class="text-nowrap">
+                        <a asp-controller="Stock" asp-action="Receive" asp-route-productId="@p.ProductId" class="btn btn-sm btn-primary" title="Receive stock"><i class="bi bi-box-arrow-in-down"></i></a>
+                        <a asp-controller="Stock" asp-action="Ledger" asp-route-productId="@p.ProductId" class="btn btn-sm btn-info" title="Stock ledger"><i class="bi bi-journal-text"></i></a>
+                        <a asp-controller="Products" asp-action="Edit" asp-route-id="@p.ProductId" class="btn btn-sm btn-warning" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <a asp-controller="Products" asp-action="Delete" asp-route-id="@p.ProductId" class="btn btn-sm btn-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

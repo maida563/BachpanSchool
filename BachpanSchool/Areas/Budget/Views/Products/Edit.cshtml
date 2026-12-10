@@ -1,0 +1,31 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "Edit Stock Item";
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Edit Stock Item</h2>
+        <p class="text-muted">Change details, price or alert level. Quantities change only through stock movements.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Stock" asp-action="Ledger" asp-route-productId="@Model.ProductId" class="btn btn-outline-info">Stock Ledger</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Stock</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm col-lg-9">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <partial name="_ProductForm" model="Model" />
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a asp-action="Index" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

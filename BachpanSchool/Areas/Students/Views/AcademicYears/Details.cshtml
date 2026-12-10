@@ -1,0 +1,81 @@
+@model BachpanSchool.Models.AcademicYear
+
+@{
+    ViewData["Title"] = "Academic Year Details";
+    int enrollmentCount = ViewBag.EnrollmentCount ?? 0;
+    int chargeCount = ViewBag.ChargeCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Academic Year: @Model.YearName</h2>
+        <p class="text-muted mb-0">Session summary and defined class fee structures.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.AcademicYearId" class="btn btn-warning">Edit</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Academic Years</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Session</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.YearName</dd>
+                    <dt class="col-sm-5">Start Date</dt>
+                    <dd class="col-sm-7">@Model.StartDate.ToString("dd MMM yyyy")</dd>
+                    <dt class="col-sm-5">End Date</dt>
+                    <dd class="col-sm-7">@Model.EndDate.ToString("dd MMM yyyy")</dd>
+                    <dt class="col-sm-5">Status</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge @(Model.IsCurrent ? "bg-success" : "bg-secondary")">@(Model.IsCurrent ? "Current" : "Inactive")</span>
+                    </dd>
+                    <dt class="col-sm-5">Enrollments</dt>
+                    <dd class="col-sm-7">@enrollmentCount</dd>
+                    <dt class="col-sm-5">Student Charges</dt>
+                    <dd class="col-sm-7">@chargeCount</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Fee Structures Defined for @Model.YearName</strong>
+                <a asp-controller="FeeStructures" asp-action="Create" asp-route-academicYearId="@Model.AcademicYearId" class="btn btn-sm btn-outline-primary">+ Define Class Fee</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Class</th>
+                            <th class="text-end">Monthly Fee</th>
+                            <th class="text-end">Annual Fund</th>
+                            <th>Effective From</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.FeeStructures.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">No fee structures defined for this session yet.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var f in Model.FeeStructures.OrderBy(x => x.Class.DisplayOrder))
+                            {
+                                <tr>
+                                    <td>@f.Class.ClassName</td>
+                                    <td class="text-end">@f.MonthlyFee.ToString("N2")</td>
+                                    <td class="text-end">@f.AnnualFund.ToString("N2")</td>
+                                    <td>@f.EffectiveFrom.ToString("dd MMM yyyy")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

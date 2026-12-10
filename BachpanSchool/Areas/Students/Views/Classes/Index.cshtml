@@ -1,0 +1,89 @@
+@model IEnumerable<BachpanSchool.Models.ClassSummaryItem>
+
+@{
+    ViewData["Title"] = "Classes";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Classes Management</h2>
+        <p class="text-muted mb-0">Define school classes and their display order. Classes are used in Admissions, Sections, and Fee Structures.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Create" class="btn btn-primary">+ Add New Class</a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <strong>All Classes</strong>
+        <span class="badge bg-secondary">@Model.Count() Class(es)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Class Name</th>
+                    <th class="text-center">Sections</th>
+                    <th class="text-center">Active Students</th>
+                    <th class="text-center">Fee Structures</th>
+                    <th class="text-center">Subjects</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No classes found. Click <strong>+ Add New Class</strong> to create one.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.ClassEntity.ClassName</td>
+                            <td class="text-center">
+                                <a asp-controller="Sections" asp-action="Index" asp-route-classId="@item.ClassEntity.ClassId" class="btn btn-sm btn-outline-secondary">
+                                    @item.SectionCount Section(s)
+                                </a>
+                            </td>
+                            <td class="text-center">@item.ActiveStudentCount</td>
+                            <td class="text-center">
+                                <a asp-controller="FeeStructures" asp-action="Index" asp-route-classId="@item.ClassEntity.ClassId" class="btn btn-sm btn-outline-info">
+                                    @item.FeeStructureCount Defined
+                                </a>
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="Subjects" asp-route-classId="@item.ClassEntity.ClassId" class="btn btn-sm @(item.SubjectCount == 0 ? "btn-outline-warning" : "btn-outline-success")">
+                                    @item.SubjectCount Subject(s)
+                                </a>
+                            </td>
+                            <td class="text-nowrap">
+                                <a asp-action="Details" asp-route-id="@item.ClassEntity.ClassId" class="btn btn-sm btn-info">Details</a>
+                                <a asp-action="Edit" asp-route-id="@item.ClassEntity.ClassId" class="btn btn-sm btn-warning">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@item.ClassEntity.ClassId" class="btn btn-sm btn-danger">Delete</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

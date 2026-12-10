@@ -1,0 +1,44 @@
+@model BachpanSchool.Models.Class
+
+@{
+    ViewData["Title"] = "Create Class";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Add New Class</h2>
+        <p class="text-muted mb-0">Create a new class (for example: Playgroup, Nursery, Prep, Class 1).</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Classes</a>
+</div>
+
+<div class="card border-0 shadow-sm col-md-7">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="ClassName" class="form-label">Class Name</label>
+                <input asp-for="ClassName" class="form-control" maxlength="30" placeholder="e.g. Nursery, Class 1" />
+                <span asp-validation-for="ClassName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="DisplayOrder" class="form-label">Display Order</label>
+                <input asp-for="DisplayOrder" type="number" class="form-control" />
+                <div class="form-text">Controls the sorting order of classes in dropdowns and tables (lower numbers appear first).</div>
+                <span asp-validation-for="DisplayOrder" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Save Class</button>
+                <a asp-action="Index" class="btn btn-light border">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

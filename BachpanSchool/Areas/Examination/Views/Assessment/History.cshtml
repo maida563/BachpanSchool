@@ -1,0 +1,168 @@
+@model BachpanSchool.Areas.Examination.ViewModels.AssessmentHistoryViewModel
+@using BachpanSchool.Areas.Examination.Models
+@{
+    Layout = "_ModuleLayout";
+    ViewData["Title"] = "Assessment History";
+    ViewData["ModuleTitle"] = "Examination & Evaluation";
+    ViewData["ModuleSubtitle"] = "Examination Module";
+    ViewData["ModuleIcon"] = "bi-journal-text";
+
+    string TypeLabel(AssessmentTypeEnum t) => t switch
+    {
+        AssessmentTypeEnum.MONTHLY_TEST => "Monthly Test",
+        AssessmentTypeEnum.FIRST_TERM => "1st Term",
+        AssessmentTypeEnum.SECOND_TERM => "2nd Term",
+        AssessmentTypeEnum.THIRD_TERM => "3rd Term",
+        _ => t.ToString()
+    };
+}
+
+@section Sidebar {
+    <div class="sidebar-section-label">Dashboard</div>
+    <a asp-action="Dashboard" class="sidebar-stack-item"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Exams</div>
+    <a asp-action="Index" asp-route-viewTerm="FIRST_TERM" class="sidebar-stack-item"><i class="bi bi-journal-bookmark"></i><span>1st Term Exam</span></a>
+    <a asp-action="Index" asp-route-viewTerm="SECOND_TERM" class="sidebar-stack-item"><i class="bi bi-journal-check"></i><span>2nd Term Exam</span></a>
+    <a asp-action="Index" asp-route-viewTerm="THIRD_TERM" class="sidebar-stack-item"><i class="bi bi-award"></i><span>3rd Term (Finals)</span></a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Assessments</div>
+    <a asp-action="Create" class="sidebar-stack-item"><i class="bi bi-plus-square"></i><span>Create Assessment</span></a>
+    <a asp-action="History" class="sidebar-stack-item active"><i class="bi bi-clock-history"></i><span>Assessment History</span></a>
+}
+
+<div class="manager-section mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">Assessment History</h4>
+            <p class="text-muted small mb-0">Every assessment (monthly test) of every academic year, with class results. Term exam results are under Dashboard &rarr; Exams. Pick a student to see their full result history.</p>
+        </div>
+        <span class="badge bg-danger">@Model.Assessments.Count Assessment(s)</span>
+    </div>
+
+    <form method="get" id="assessmentHistoryFilterForm" class="row g-2 align-items-end mb-4">
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Academic Year</label>
+            <select name="academicYearId" asp-items="Model.Years" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All years</option></select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Class</label>
+            <select name="classId" asp-items="Model.Classes" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All classes</option></select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Student</label>
+            <select name="studentId" asp-items="Model.Students" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">-- Any student --</option></select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Search</label>
+            <input type="search" name="search" value="@Model.Search" id="assessmentSearchInput" class="form-control form-control-sm" placeholder="Assessment name" />
+        </div>
+        <div class="col-12"><a asp-action="History" class="small text-decoration-none">Clear filters</a></div>
+    </form>
+
+    <script>
+        (function () {
+            var timer;
+            var input = document.getElementById('assessmentSearchInput');
+            if (input) {
+                input.addEventListener('input', function () {
+                    clearTimeout(timer);
+                    timer = setTimeout(function () { document.getElementById('assessmentHistoryFilterForm').submit(); }, 550);
+                });
+            }
+        })();
+    </script>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Assessment</th>
+                    <th>Type</th>
+                    <th>Year</th>
+                    <th>Class</th>
+                    <th class="text-center">Students Marked</th>
+                    <th class="text-center">Class Average</th>
+                    <th class="text-center">Highest</th>
+                    <th class="text-center">Passed</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Assessments.Any())
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-4">No assessments match these filters.</td></tr>
+                }
+                @foreach (var a in Model.Assessments)
+                {
+                    <tr>
+                        <td class="text-nowrap small">@a.AssessmentDate.ToString("dd MMM yyyy")</td>
+                        <td class="fw-semibold">@a.AssessmentName</td>
+                        <td><span class="badge @(a.AssessmentType == AssessmentTypeEnum.MONTHLY_TEST ? "bg-secondary" : "bg-primary")">@TypeLabel(a.AssessmentType)</span></td>
+                        <td>@a.YearName</td>
+                        <td>@a.ClassName</td>
+                        <td class="text-center">@a.StudentsMarked</td>
+                        <td class="text-center">@(a.AveragePercent.HasValue ? a.AveragePercent + "%" : "-")</td>
+                        <td class="text-center">@(a.HighestPercent.HasValue ? a.HighestPercent + "%" : "-")</td>
+                        <td class="text-center">@(a.StudentsMarked > 0 ? $"{a.PassedCount} / {a.StudentsMarked}" : "-")</td>
+                        <td class="text-nowrap">
+                            <a asp-action="Index" asp-route-viewAssessmentId="@a.AssessmentId" class="btn btn-sm btn-outline-primary">Results</a>
+                            <a asp-action="Edit" asp-route-id="@a.AssessmentId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@a.AssessmentId" class="btn btn-sm btn-outline-danger" title="Delete @a.AssessmentName"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="small text-muted mt-2">Passed = students with 40% or more overall (grade D or above, as in the result sheet).</div>
+</div>
+
+@if (Model.StudentId.HasValue)
+{
+    <div class="manager-section">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+            <div>
+                <h4 class="fw-bold text-dark mb-1">@Model.StudentName <span class="text-muted fs-6">(@Model.StudentAdmissionNo)</span></h4>
+                <p class="text-muted small mb-0">Result history across all assessments, newest first.</p>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm d-print-none" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+
+        @if (!Model.StudentResults.Any())
+        {
+            <div class="text-center text-muted py-4">No marks have been entered for this student yet.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Date</th><th>Assessment</th><th>Year / Class</th><th>Subject Marks</th><th class="text-center">Total</th><th class="text-center">%</th><th class="text-center">Grade</th><th class="text-center">Position</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.StudentResults)
+                        {
+                            <tr>
+                                <td class="text-nowrap small">@r.AssessmentDate.ToString("dd MMM yyyy")</td>
+                                <td><div class="fw-semibold">@r.AssessmentName</div><div class="small text-muted">@TypeLabel(r.AssessmentType)</div></td>
+                                <td class="small">@r.YearName<br />@r.ClassName</td>
+                                <td class="small">
+                                    @foreach (var s in r.Subjects)
+                                    {
+                                        <span class="badge bg-light text-dark border me-1 mb-1">@s.Subject: @s.Obtained.ToString("0.##")/@s.Total.ToString("0.##")</span>
+                                    }
+                                </td>
+                                <td class="text-center">@r.Obtained.ToString("0.##") / @r.Total.ToString("0.##")</td>
+                                <td class="text-center fw-bold">@r.Percent%</td>
+                                <td class="text-center"><span class="badge @(r.Grade == "F" ? "bg-danger" : "bg-success")">@r.Grade</span></td>
+                                <td class="text-center">@(r.Position?.ToString() ?? "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

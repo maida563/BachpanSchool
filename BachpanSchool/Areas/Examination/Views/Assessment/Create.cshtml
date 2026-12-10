@@ -1,0 +1,190 @@
+@model BachpanSchool.Areas.Examination.Models.Assessment
+@using BachpanSchool.Areas.Examination.Models
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Create Assessment";
+    var initialSubjects = ViewBag.ActiveSubjects as List<Subject> ?? new List<Subject>();
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bachpan School</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+            body {
+                background-color: #f4f7fa;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            }
+
+            .top-navbar {
+                background-color: #001f3f;
+                padding: 12px 32px;
+                color: #ffffff;
+                display: flex;
+                align-items: center;
+                gap: 16px;
+            }
+
+            .nav-btn-back {
+                background-color: #001f3f;
+                color: #ffffff;
+                border: 1px solid #2c3f6e;
+                border-radius: 8px;
+                padding: 6px 16px;
+                text-decoration: none;
+                font-size: 14px;
+            }
+
+            .nav-btn-back:hover {
+            background-color: #dc143c; 
+            border-color: #dc143c;
+            color: #ffffff;
+            }
+
+            .form-card {
+                background: #ffffff;
+                border-radius: 14px;
+                padding: 32px;
+                border: 1px solid #cbd5e1;
+                max-width: 720px;
+                margin: 32px auto;
+            }
+
+            .subject-box {
+                background-color: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                padding: 16px;
+            }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <header class="top-navbar">
+        <a asp-action="Index" class="nav-btn-back"><i class="bi bi-arrow-left me-1"></i> Back to Examinations</a>
+        <h5 class="fw-bold mb-0">Create New Assessment</h5>
+    </header>
+
+    <div class="container">
+        <div class="form-card">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="AssessmentName" class="form-label fw-bold small">Assessment Name <span class="text-danger">*</span></label>
+                    <input asp-for="AssessmentName" class="form-control" placeholder="e.g., Monthly Test 3 or Mid Term" required />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AcademicYearId" class="form-label fw-bold small">Academic Year</label>
+                    <select asp-for="AcademicYearId" class="form-select" asp-items="ViewBag.AcademicYearId"></select>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ClassId" class="form-label fw-bold small">Class <span class="text-danger">*</span></label>
+                    @{
+                        var classChoice = ViewBag.ClassChoice as string;
+                    }
+                    <select name="classChoice" id="ClassId" class="form-select" required>
+                        <option value="">-- Select class --</option>
+                        <option value="ALL" selected="@(classChoice == "ALL")">All Classes (applies to every class &amp; all sections)</option>
+                        @foreach (var c in (SelectList)ViewBag.ClassId)
+                        {
+                            <option value="@c.Value" selected="@(classChoice == c.Value || (classChoice == null && c.Selected))">@c.Text</option>
+                        }
+                    </select>
+                    <div class="form-text">Selecting a specific class applies the assessment only to that class and its sections.</div>
+                    <span asp-validation-for="ClassId" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AssessmentDate" class="form-label fw-bold small">Assessment Start Date</label>
+                    <input asp-for="AssessmentDate" type="date" class="form-control" value="@Model.AssessmentDate.ToString("yyyy-MM-dd")" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Default Total Marks (Per Subject)</label>
+                    <input type="number" step="0.5" min="1" id="defaultTotalMarksInput" name="defaultTotalMarks" class="form-control" value="100" required />
+                    <div class="form-text text-muted" style="font-size: 11px;">Sets the baseline marks below, or customize individual subject totals directly.</div>
+                </div>
+
+                <div class="mb-4 subject-box">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small mb-0"><i class="bi bi-sliders me-1"></i> Subject-Wise Total Marks (Editable)</label>
+                        <span class="badge bg-secondary" id="subjectCountBadge">@initialSubjects.Count Subject(s)</span>
+                    </div>
+                    <div class="row g-2" id="subjectMarksGrid">
+                        @foreach (var sub in initialSubjects)
+                        {
+                            <div class="col-md-4 col-6">
+                                <label class="form-label small fw-semibold mb-1">@sub.SubjectName</label>
+                                <input type="number" step="0.5" min="1"
+                                       name="subjectTotalMarks[@sub.SubjectId]"
+                                       value="100"
+                                       class="form-control form-control-sm subject-mark-field" required />
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="pt-3 border-top d-flex justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
+                    <button type="submit" class="btn btn-danger px-4 fw-bold" style="background-color: #b71c1c;">Create Assessment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <partial name="_NavyFooter" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+            const classSelect = document.getElementById('ClassId');
+            const defaultInput = document.getElementById('defaultTotalMarksInput');
+            const grid = document.getElementById('subjectMarksGrid');
+            const badge = document.getElementById('subjectCountBadge');
+
+            // When default total marks changes, update un-customized fields
+            defaultInput.addEventListener('input', function () {
+                const val = this.value || 100;
+                document.querySelectorAll('.subject-mark-field').forEach(inp => {
+                    if (!inp.dataset.customized) {
+                        inp.value = val;
+                    }
+                });
+            });
+
+            grid.addEventListener('input', function (e) {
+                if (e.target.classList.contains('subject-mark-field')) {
+                    e.target.dataset.customized = "true";
+                }
+            });
+
+            // Reload subjects when class selection changes
+            classSelect.addEventListener('change', async function () {
+                const choice = this.value;
+                if (!choice) return;
+
+                const defaultVal = defaultInput.value || 100;
+                const res = await fetch(`@Url.Action("SubjectsForClass", "Assessment", new { area = "Examination" })?classChoice=${encodeURIComponent(choice)}`);
+                if (!res.ok) return;
+
+                const subjects = await res.json();
+                badge.textContent = `${subjects.length} Subject(s)`;
+                grid.innerHTML = subjects.map(s => `
+                    <div class="col-md-4 col-6">
+                        <label class="form-label small fw-semibold mb-1">${s.subjectName}</label>
+                        <input type="number" step="0.5" min="1"
+                               name="subjectTotalMarks[${s.subjectId}]"
+                               value="${defaultVal}"
+                               class="form-control form-control-sm subject-mark-field" required />
+                    </div>
+                `).join('');
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+@model BachpanSchool.Models.StudentChargesIndexViewModel
+
+@{
+    ViewData["Title"] = "Fees & Charges";
+    var periodMode = Model.SpecificDate.HasValue ? "DATE" : (Model.FilterByMonth ? "MONTH" : "SESSION");
+    var moreOpen = Model.StudentId.HasValue || Model.AcademicYearId.HasValue;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Fees &amp; Charges</h2>
+        <p class="text-muted mb-0">View student fee balances, collect payments, and print fee challans.</p>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Filters – auto-submit on selection change, no Apply/Filter button -->
+<form asp-action="Index" method="get" class="card mb-4" id="chargesFilter">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <strong><i class="bi bi-funnel me-1"></i>Filter Fee Records</strong>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-link text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#moreFilters">More filters</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4 col-md-6">
+                <label asp-for="Search" class="form-label">Search student</label>
+                <input asp-for="Search" class="form-control" id="searchInput" placeholder="Name, admission no., roll no. or CNIC / B-Form" />
+            </div>
+            <div class="col-lg-2 col-md-3">
+                <label asp-for="ClassId" class="form-label">Class</label>
+                <select asp-for="ClassId" asp-items="Model.Classes" class="form-select auto-filter" id="classDropdown">
+                    <option value="">All classes</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-3" id="sectionContainer" style="@(Model.Sections.Any() ? "" : "display:none;")">
+                <label asp-for="SectionId" class="form-label">Section</label>
+                <select asp-for="SectionId" asp-items="Model.Sections" class="form-select auto-filter" id="sectionDropdown">
+                    <option value="">All sections</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-3">
+                <label asp-for="StatusFilter" class="form-label">Status</label>
+                <select asp-for="StatusFilter" asp-items="Model.Statuses" class="form-select auto-filter">
+                    <option value="">All</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row g-3 align-items-end mt-1">
+            <div class="col-lg-5">
+                <label class="form-label d-block">Period</label>
+                <div class="btn-group w-100" role="group" aria-label="Period">
+                    <input type="radio" class="btn-check period-radio" name="periodMode" id="pMonth" value="MONTH" @(periodMode == "MONTH" ? "checked" : "")>
+                    <label class="btn btn-outline-primary" for="pMonth">One month</label>
+                    <input type="radio" class="btn-check period-radio" name="periodMode" id="pDate" value="DATE" @(periodMode == "DATE" ? "checked" : "")>
+                    <label class="btn btn-outline-primary" for="pDate">One day</label>
+                    <input type="radio" class="btn-check period-radio" name="periodMode" id="pSession" value="SESSION" @(periodMode == "SESSION" ? "checked" : "")>
+                    <label class="btn btn-outline-primary" for="pSession">Whole session</label>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 period-month">
+                <label asp-for="BillingMonthInput" class="form-label">Month</label>
+                <input asp-for="BillingMonthInput" type="month" class="form-control auto-filter" />
+            </div>
+            <div class="col-lg-3 col-md-6 period-date">
+                <label asp-for="SpecificDate" class="form-label">Date</label>
+                <input asp-for="SpecificDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control auto-filter" id="specificDateInput" />
+            </div>
+            <input type="hidden" name="FilterByMonth" id="filterByMonthHidden" value="@(periodMode == "MONTH" ? "true" : "false")" />
+        </div>
+
+        <div class="collapse @(moreOpen ? "show" : "")" id="moreFilters">
+            <div class="row g-3 align-items-end mt-1">
+                <div class="col-lg-4 col-md-6">
+                    <label asp-for="StudentId" class="form-label">One student</label>
+                    <select asp-for="StudentId" asp-items="Model.Students" class="form-select auto-filter">
+                        <option value="">All students</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label asp-for="AcademicYearId" class="form-label">Academic year</label>
+                    <select asp-for="AcademicYearId" asp-items="Model.AcademicYears" class="form-select auto-filter">
+                        <option value="">All years</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">Previous Unpaid (Arrears)</div>
+                <div class="fs-4 fw-bold text-warning-emphasis">@Model.TotalPreviousUnpaid.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">Current Month Unpaid</div>
+                <div class="fs-4 fw-bold text-primary">@Model.TotalCurrentBalance.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">Annual Fees Pending</div>
+                <div class="fs-4 fw-bold text-dark">@Model.TotalAnnualPending.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">Other Charges (Extra Only)</div>
+                <div class="fs-4 fw-bold text-secondary">@Model.TotalOtherChargesAmount.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card kpi-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">Total Recorded Due</div>
+                <div class="fs-4 fw-bold text-danger">@Model.TotalRecordedOutstanding.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- STUDENT FEE OVERVIEW (only section shown on Fees & Charges page)      -->
+<!-- ===================================================================== -->
+<div class="card mb-4">
+    <div class="card-header bg-royal text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <div>
+            <h5 class="mb-0 text-white fw-bold">Student Fee Overview</h5>
+            <small class="text-white-50">Monthly fee, annual fund, extra charges, discounts, total balance, and challan printing.</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a asp-action="TransactionHistory"
+               asp-route-studentId="@Model.StudentId"
+               asp-route-academicYearId="@Model.AcademicYearId"
+               asp-route-classId="@Model.ClassId"
+               asp-route-sectionId="@Model.SectionId"
+               asp-route-search="@Model.Search"
+               class="btn btn-sm btn-light">
+                <i class="bi bi-clock-history me-1"></i>View History
+            </a>
+            <span class="badge bg-light text-dark fs-6">@Model.StudentSummaries.Count Student(s)</span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Class / Section</th>
+                        <th class="text-end">Prev. Arrears</th>
+                        <th class="text-end">Monthly (@Model.BillingMonth.ToString("MMM"))</th>
+                        <th class="text-end">Annual Fee</th>
+                        <th class="text-end">Other Charges (Extra)</th>
+                        <th class="text-end">Purchase Items</th>
+                        <th class="text-end text-success">Total Discount</th>
+                        <th class="text-end">Total Due</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.StudentSummaries.Any())
+                    {
+                        <tr>
+                            <td colspan="11" class="text-center text-muted py-5">
+                                <i class="bi bi-people fs-1 d-block mb-2 opacity-25"></i>
+                                No matching active students found.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var s in Model.StudentSummaries)
+                        {
+                            var badge = s.Status switch
+                            {
+                                "PAID" => "bg-success",
+                                "PARTIAL" => "bg-info text-dark",
+                                "OVERDUE" => "bg-danger",
+                                "NOT ADDED" => "bg-secondary",
+                                _ => "bg-warning text-dark"
+                            };
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@s.StudentName</div>
+                                    <small class="text-muted">Adm: @s.AdmissionNo | Roll: @s.RollNo</small>
+                                </td>
+                                <td>
+                                    <div>@s.ClassName / @s.SectionName</div>
+                                    <small class="text-muted">@s.YearName</small>
+                                </td>
+                                <td class="text-end">
+                                    @if (s.PreviousUnpaidAmount > 0)
+                                    {
+                                        <span class="text-danger fw-semibold">@s.PreviousUnpaidAmount.ToString("N2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0.00</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (s.CurrentMonthFeeAdded)
+                                    {
+                                        <div class="fw-semibold">@s.CurrentMonthChargedAmount.ToString("N2")</div>
+                                        if (s.CurrentMonthDiscountAmount > 0)
+                                        {
+                                            <small class="d-block text-success">Disc: -@s.CurrentMonthDiscountAmount.ToString("N2")</small>
+                                        }
+                                        if (s.CurrentMonthBalanceDue <= 0)
+                                        {
+                                            <span class="badge bg-success">Paid</span>
+                                        }
+                                        else
+                                        {
+                                            <small class="d-block text-danger">Due: @s.CurrentMonthBalanceDue.ToString("N2")</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not added</span>
+                                    }
+                                </td>
+                                <td class="text-end @(s.AnnualFeePaid ? "bg-light text-muted" : "")">
+                                    @if (s.AnnualFeePaid)
+                                    {
+                                        <div class="fw-semibold text-decoration-line-through">@s.AnnualFeeChargedAmount.ToString("N2")</div>
+                                        <span class="badge bg-success">Paid</span>
+                                    }
+                                    else if (s.AnnualFeeAdded)
+                                    {
+                                        <div class="fw-semibold">@s.AnnualFeeChargedAmount.ToString("N2")</div>
+                                        @if (s.AnnualFeeDiscountAmount > 0)
+                                        {
+                                            <small class="d-block text-success">Disc: -@s.AnnualFeeDiscountAmount.ToString("N2")</small>
+                                        }
+                                        <small class="d-block text-danger">Due: @s.AnnualFeeBalanceDue.ToString("N2")</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not added</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (s.OtherChargesAmount > 0)
+                                    {
+                                        <div class="fw-semibold text-primary">@s.OtherChargesAmount.ToString("N2")</div>
+                                        @if (s.OtherChargesDiscountAmount > 0)
+                                        {
+                                            <small class="d-block text-success">Disc: -@s.OtherChargesDiscountAmount.ToString("N2")</small>
+                                        }
+                                        if (s.OtherChargesBalanceDue > 0)
+                                        {
+                                            <small class="text-danger">Due: @s.OtherChargesBalanceDue.ToString("N2")</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0.00</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (s.PurchaseItemsTotal > 0)
+                                    {
+                                        <div class="fw-semibold text-info-emphasis" title="@s.PurchaseItemsSummary">@s.PurchaseItemsTotal.ToString("N2")</div>
+                                        <small class="d-block text-muted text-truncate" style="max-width:160px" title="@s.PurchaseItemsSummary">@s.PurchaseItemsSummary</small>
+                                        @if (s.PurchaseUnpaidBalance > 0)
+                                        {
+                                            <small class="text-danger">Due: @s.PurchaseUnpaidBalance.ToString("N2")</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0.00</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (s.TotalDiscountAmount > 0)
+                                    {
+                                        <div class="fw-bold text-success">-@s.TotalDiscountAmount.ToString("N2")</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0.00</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="fw-bold text-danger">@s.TotalRecordedBalanceDue.ToString("N2")</div>
+                                </td>
+                                <td><span class="badge @badge">@s.Status</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <a asp-action="StudentFeeOverview"
+                                           asp-route-studentId="@s.StudentId"
+                                           class="action-btn action-details"
+                                           title="View complete fee overview for @s.StudentName">
+                                            <i class="bi bi-eye"></i>
+                                            View
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function() {
+            const classDropdown = $("#classDropdown");
+            const sectionDropdown = $("#sectionDropdown");
+            const sectionContainer = $("#sectionContainer");
+            const selectedSection = "@(Model.SectionId?.ToString() ?? "")";
+
+            function loadSections(classId, selectedId) {
+                sectionDropdown.empty().append($("<option>").val("").text("All sections"));
+                if (!classId) {
+                    sectionContainer.hide();
+                    return;
+                }
+
+                $.getJSON('@Url.Action("GetSections", "StudentCharges")', { classId: classId })
+                    .done(function(sections) {
+                        if (!sections || sections.length === 0) {
+                            sectionContainer.hide();
+                            return;
+                        }
+
+                        sections.forEach(function(section) {
+                            const option = $("<option>")
+                                .val(section.sectionId)
+                                .text(section.sectionName);
+
+                            if (String(section.sectionId) === String(selectedId)) {
+                                option.prop("selected", true);
+                            }
+
+                            sectionDropdown.append(option);
+                        });
+
+                        sectionContainer.show();
+                    });
+            }
+
+            function syncPeriodControls() {
+                const mode = $(".period-radio:checked").val();
+                $(".period-month").toggle(mode === "MONTH");
+                $(".period-date").toggle(mode === "DATE");
+                $("#filterByMonthHidden").val(mode === "MONTH" ? "true" : "false");
+                $("#specificDateInput").prop("disabled", mode !== "DATE");
+                if (mode !== "DATE") {
+                    $("#specificDateInput").val("");
+                }
+            }
+
+            syncPeriodControls();
+            if (classDropdown.val()) {
+                loadSections(classDropdown.val(), selectedSection);
+            }
+
+            $(".period-radio").on("change", function() {
+                syncPeriodControls();
+                const mode = $(this).val();
+                if (mode !== "DATE" || $("#specificDateInput").val()) {
+                    $("#chargesFilter").submit();
+                }
+            });
+
+            classDropdown.on("change", function() {
+                sectionDropdown.val("");
+                sectionDropdown.find("option:not(:first)").remove();
+                $("#chargesFilter").submit();
+            });
+
+            $(".auto-filter").not("#classDropdown").on("change", function() {
+                $("#chargesFilter").submit();
+            });
+
+            var searchTimer;
+            $("#searchInput").on("input", function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function() { $("#chargesFilter").submit(); }, 550);
+            });
+        });
+    </script>
+}

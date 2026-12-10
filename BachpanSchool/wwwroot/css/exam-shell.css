@@ -1,0 +1,160 @@
+/* =====================================================================
+   EXAMINATION-STYLE SHELL (navbar + left sidebar) shared by all modules.
+   Copied from Areas/Examination/Views/Assessment/Index.cshtml so that the
+   Student, Teacher and Budget modules look exactly like Examination.
+   ===================================================================== */
+body { background-color: #f4f7fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height: 100vh; display: flex; flex-direction: column; margin: 0; }
+.top-navbar { background-color: #001f3f; padding: 12px 32px; color: #ffffff; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0, 31, 63, 0.25); z-index: 100; border-bottom: 1px solid #162b4d; }
+.nav-btn-back { background-color: #003366; color: #ffffff; border: 1px solid #1a4d80; border-radius: 8px; padding: 6px 16px; font-weight: 500; text-decoration: none; font-size: 14px; transition: background-color 0.2s ease; }
+.nav-btn-back:hover { background-color: #004080; color: #ffffff; }
+.header-badge { background-color: #e12529; width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.user-avatar { width: 36px; height: 36px; background-color: #3f51b5; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; }
+
+/* Left Navigation Panel */
+.workspace-wrapper {
+    display: flex;
+    flex: 1;
+    padding: 24px 32px;
+    gap: 28px;
+    align-items: flex-start;
+}
+.left-sidebar {
+    width: 245px;
+    min-width: 245px;
+    background-color: #192a46;
+    border-radius: 16px;
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(0, 31, 63, 0.12);
+}
+.sidebar-brand-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.sidebar-brand-icon {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    background-color: #e12529;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 19px;
+}
+.sidebar-brand-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #ffffff;
+    line-height: 1.2;
+}
+.sidebar-brand-subtitle {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+.sidebar-section-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: #7c8ea8;
+    margin-bottom: 10px;
+    padding-left: 8px;
+}
+.sidebar-divider {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    margin: 14px 0 18px 0;
+}
+.sidebar-stack-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    color: #cbd5e1;
+    text-decoration: none;
+    margin-bottom: 6px;
+    transition: all 0.2s ease;
+}
+.sidebar-stack-item i {
+    font-size: 17px;
+    color: #94a3b8;
+    transition: color 0.2s ease;
+}
+.sidebar-stack-item span {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.sidebar-stack-item:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+.sidebar-stack-item:hover i {
+    color: #ffffff;
+}
+.sidebar-stack-item.active {
+    background-color: #e12529;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(225, 37, 41, 0.35);
+}
+.sidebar-stack-item.active i {
+    color: #ffffff;
+}
+.assessment-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.assessment-row .sidebar-stack-item {
+    flex: 1;
+    padding-right: 34px;
+}
+.sidebar-delete-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 13px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+.sidebar-delete-btn:hover {
+    color: #fca5a5;
+    background-color: rgba(239, 68, 68, 0.2);
+}
+.assessment-row .sidebar-stack-item.active + .sidebar-delete-btn {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Right Main Content Area */
+.main-content-area { flex: 1; padding: 0; overflow-x: auto; }
+.manager-section { background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #cbd5e1; box-shadow: 0 4px 16px rgba(0,0,0,0.03); }
+
+/* ---- additions for the shared shell ---- */
+body.exam-shell { background-color: #f4f7fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+.left-sidebar { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+.main-content-area { min-width: 0; }
+
+footer.navy-footer { margin-top: auto; }
+.top-navbar .user-avatar { border: none; box-shadow: none; }
+
+/* Red star on compulsory fields (added by site.js) */
+.required-star { color: #e12529; font-weight: 700; margin-left: 3px; }
+
+@media (max-width: 992px) {
+    .workspace-wrapper { flex-direction: column; padding: 16px; }
+    .left-sidebar { width: 100%; min-width: 0; position: static; max-height: none; }
+}

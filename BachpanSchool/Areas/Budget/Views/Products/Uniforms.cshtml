@@ -1,0 +1,85 @@
+@model StockListViewModel
+@{
+    ViewData["Title"] = "Uniforms";
+    var boysItems = (string[])ViewBag.BoysItems;
+    var girlsItems = (string[])ViewBag.GirlsItems;
+
+    var sections = new[]
+    {
+        (Key: "BOYS", Title: "For Boys", Icon: "bi-person", Items: boysItems),
+        (Key: "GIRLS", Title: "For Girls", Icon: "bi-person-standing-dress", Items: girlsItems),
+        (Key: "UNISEX", Title: "Unisex", Icon: "bi-people", Items: Array.Empty<string>())
+    };
+}
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Uniforms</h2>
+        <p class="text-muted">Each item can have multiple sizes. Click a size to see its stock movements; use <strong>+ size</strong> to add another size.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Stock" asp-action="Receive" class="btn btn-outline-primary"><i class="bi bi-box-arrow-in-down me-1"></i>Receive Uniforms</a>
+        <a asp-action="Create" asp-route-category="UNIFORM" class="btn btn-primary">+ Add Uniform Item</a>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+<partial name="_StockKpis" model="Model" />
+
+<div class="row g-3">
+    @foreach (var s in sections)
+    {
+        var rows = Model.Rows.Where(r => r.Product.Gender == s.Key).ToList();
+        if (s.Key == "UNISEX" && !rows.Any()) { continue; }
+        var names = s.Items.Concat(rows.Select(r => r.Product.ProductName))
+                     .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        <div class="col-xl-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <span class="uniform-group-title"><i class="bi @s.Icon me-1"></i>@s.Title</span>
+                    <span class="small text-muted">@rows.Sum(r => Math.Max(0, r.Available)) units</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th style="width:28%">Item</th><th>Sizes in stock</th><th class="text-end" style="width:90px"></th></tr></thead>
+                        <tbody>
+                            @foreach (var name in names)
+                            {
+                                var sizes = rows.Where(r => string.Equals(r.Product.ProductName, name, StringComparison.OrdinalIgnoreCase))
+                                                .OrderBy(r => r.Product.Size).ToList();
+                                <tr>
+                                    <td class="fw-semibold">@name</td>
+                                    <td>
+                                        @if (!sizes.Any())
+                                        {
+                                            <span class="text-muted small">Not added yet</span>
+                                        }
+                                        @foreach (var z in sizes)
+                                        {
+                                            var css = z.Status == "OUT" ? "out" : z.Status == "LOW" ? "low" : "";
+                                            var icon = z.Status == "OUT" ? "bi-x-octagon" : z.Status == "LOW" ? "bi-exclamation-triangle" : "";
+                                            <a asp-controller="Stock" asp-action="Ledger" asp-route-productId="@z.Product.ProductId" class="size-chip @css"
+                                               title="@(z.Status == "OUT" ? "Out of stock" : z.Status == "LOW" ? "Low stock" : "In stock") · Rs. @z.Product.SalePrice.ToString("N0")">
+                                                @if (icon != "") { <i class="bi @icon"></i> }
+                                                <span>@(z.Product.Size ?? "Std")</span>
+                                                <span class="qty">@z.Available</span>
+                                            </a>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-action="Create" asp-route-category="UNIFORM" asp-route-name="@name" asp-route-gender="@s.Key" class="btn btn-sm btn-outline-primary text-nowrap">+ size</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-header bg-white py-3"><strong>All uniform items</strong></div>
+    @{ ViewData["ShowClass"] = false; }
+    <partial name="_StockTable" model="Model.Rows" view-data="ViewData" />
+</div>

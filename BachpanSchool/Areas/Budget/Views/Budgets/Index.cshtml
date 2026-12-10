@@ -1,0 +1,106 @@
+@model List<BudgetRow>
+@{
+    ViewData["Title"] = "Yearly Budgets";
+    var year = ViewBag.Year as AcademicYear;
+    var totalAllocated = Model.Sum(r => r.Budget.AllocatedAmount);
+    var totalUsed = Model.Sum(r => r.Used);
+    var unbudgeted = (decimal)(ViewBag.UnbudgetedSpent ?? 0m);
+    var totalBudget = ViewBag.TotalBudget as decimal?;
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="mb-1">Yearly Budgets</h2>
+        <p class="text-muted">Money allocated per category for each academic year, and how much of it has been used.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <form method="get" class="d-flex align-items-center gap-2">
+            <select name="academicYearId" asp-items="ViewBag.Years" class="form-select" onchange="this.form.submit()"></select>
+        </form>
+        <a asp-action="Create" asp-route-academicYearId="@year?.AcademicYearId" class="btn btn-primary">+ New Budget</a>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+@if (year != null && totalBudget == null)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-exclamation-triangle me-1"></i>The total school budget for @year.YearName has not been entered yet. Enter it first, then allocate it here.</span>
+        <a asp-controller="Home" asp-action="SetTotal" asp-route-academicYearId="@year.AcademicYearId" class="btn btn-sm btn-danger">Set Total Budget</a>
+    </div>
+}
+else if (year != null)
+{
+    <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Total school budget: <strong>Rs. @totalBudget!.Value.ToString("N0")</strong> &middot; Allocated: <strong>Rs. @totalAllocated.ToString("N0")</strong> &middot;
+            <span class="@(totalBudget.Value - totalAllocated < 0 ? "text-danger" : "text-success")">Unallocated: <strong>Rs. @((totalBudget.Value - totalAllocated).ToString("N0"))</strong></span></span>
+        <a asp-controller="Home" asp-action="SetTotal" asp-route-academicYearId="@year.AcademicYearId" class="btn btn-sm btn-outline-secondary">Change total</a>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card kpi-card h-100"><div class="card-body">
+        <div class="kpi-label">Allocated</div>
+        <div class="kpi-value">Rs. @totalAllocated.ToString("N0")</div>
+        <div class="kpi-sub">@Model.Count budget(s) in @(year?.YearName ?? "-")</div>
+    </div></div></div>
+    <div class="col-md-4"><div class="card kpi-card h-100"><div class="card-body">
+        <div class="kpi-label">Used</div>
+        <div class="kpi-value">Rs. @totalUsed.ToString("N0")</div>
+        <div class="mt-2"><partial name="_UsageBar" model="new[] { totalAllocated, totalUsed }" /></div>
+    </div></div></div>
+    <div class="col-md-4"><div class="card kpi-card h-100"><div class="card-body">
+        <div class="kpi-label">Remaining</div>
+        <div class="kpi-value @(totalAllocated - totalUsed < 0 ? "text-danger" : "")">Rs. @((totalAllocated - totalUsed).ToString("N0"))</div>
+        <div class="kpi-sub">@(unbudgeted > 0 ? $"+ Rs. {unbudgeted:N0} spent without a budget" : "All expenses are charged to a budget")</div>
+    </div></div></div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <strong>Budgets for @(year?.YearName ?? "-")</strong>
+        <span class="badge bg-secondary">@Model.Count Budget(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Budget</th>
+                    <th>Category</th>
+                    <th class="text-end">Allocated</th>
+                    <th class="text-end">Used</th>
+                    <th class="text-end">Remaining</th>
+                    <th style="min-width:170px">Usage</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No budgets for this year. Click <strong>+ New Budget</strong> to allocate one.</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@r.Budget.BudgetId" class="fw-semibold text-decoration-none">@r.Budget.BudgetName</a>
+                            <div class="small text-muted">Created @r.Budget.CreatedAt.ToString("dd MMM yyyy") by @(r.Budget.CreatedByNavigation?.Username ?? "-")</div>
+                        </td>
+                        <td>@(r.Budget.BudgetCategory != null ? BudgetText.Pretty(r.Budget.BudgetCategory.CategoryName) : "-")</td>
+                        <td class="text-end amount">@r.Budget.AllocatedAmount.ToString("N0")</td>
+                        <td class="text-end amount">@r.Used.ToString("N0")</td>
+                        <td class="text-end amount @(r.Remaining < 0 ? "text-danger fw-semibold" : "")">@r.Remaining.ToString("N0")</td>
+                        <td><partial name="_UsageBar" model="new[] { r.Budget.AllocatedAmount, r.Used }" /></td>
+                        <td class="text-nowrap">
+                            <a asp-controller="Expenses" asp-action="Create" asp-route-budgetId="@r.Budget.BudgetId" class="btn btn-sm btn-outline-danger" title="Add expense to this budget">+ Expense</a>
+                            <a asp-action="Details" asp-route-id="@r.Budget.BudgetId" class="btn btn-sm btn-info">Details</a>
+                            <a asp-action="Edit" asp-route-id="@r.Budget.BudgetId" class="btn btn-sm btn-warning">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@r.Budget.BudgetId" class="btn btn-sm btn-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,6 +1,6 @@
 using System;
 using System.ComponentModel.DataAnnotations;
-using BachpanSchool.Areas.Examination.Models;
+using BachpanSchool.Models;
 
 namespace BachpanSchool.Areas.Examination.ViewModels
 {

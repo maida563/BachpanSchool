@@ -127,12 +127,15 @@ public partial class SchoolDbContext : DbContext
 
             entity.Property(e => e.AssessmentId).HasColumnName("assessment_id");
             entity.Property(e => e.AcademicYearId).HasColumnName("academic_year_id");
-            entity.Property(e => e.AssessmentDate).HasColumnName("assessment_date");
+            entity.Property(e => e.AssessmentDate)
+                .HasColumnType("date")
+                .HasColumnName("assessment_date");
             entity.Property(e => e.AssessmentName)
                 .HasMaxLength(100)
                 .HasColumnName("assessment_name");
             entity.Property(e => e.AssessmentType)
-                .HasMaxLength(12)
+                .HasConversion<string>()
+                .HasMaxLength(20)
                 .HasColumnName("assessment_type");
             entity.Property(e => e.ClassId).HasColumnName("class_id");
             entity.Property(e => e.SectionId).HasColumnName("section_id");
@@ -203,6 +206,7 @@ public partial class SchoolDbContext : DbContext
 
             entity.Property(e => e.AssessmentSubjectId).HasColumnName("assessment_subject_id");
             entity.Property(e => e.AssessmentId).HasColumnName("assessment_id");
+            entity.Property(e => e.ClassId).HasColumnName("class_id");
             entity.Property(e => e.SubjectId).HasColumnName("subject_id");
             entity.Property(e => e.TotalMarks)
                 .HasPrecision(8, 2)
@@ -211,6 +215,10 @@ public partial class SchoolDbContext : DbContext
             entity.HasOne(d => d.Assessment).WithMany(p => p.AssessmentSubjects)
                 .HasForeignKey(d => d.AssessmentId)
                 .HasConstraintName("assessment_subjects_assessment_id_fkey");
+
+            entity.HasOne(d => d.Class).WithMany()
+                .HasForeignKey(d => d.ClassId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasOne(d => d.Subject).WithMany(p => p.AssessmentSubjects)
                 .HasForeignKey(d => d.SubjectId)

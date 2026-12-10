@@ -1,10 +1,10 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BachpanSchool.Areas.Examination.Data;
-using BachpanSchool.Areas.Examination.Models;
+using BachpanSchool.Models;
 using BachpanSchool.Areas.Examination.ViewModels;
 
 namespace BachpanSchool.Areas.Examination.Services

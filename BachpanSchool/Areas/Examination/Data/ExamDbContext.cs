@@ -1,10 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using BachpanSchool.Areas.Examination.Models;
+using BachpanSchool.Models;
 
 namespace BachpanSchool.Areas.Examination.Data
 {
-    // Examination module keeps its own DbContext (its models have the same
-    // class names as the shared ones, so they live in their own namespace).
+    // Examination module keeps its own DbContext sharing the root entity models.
     public class ExamDbContext : DbContext
     {
         public ExamDbContext(DbContextOptions<ExamDbContext> options)
@@ -31,54 +30,98 @@ namespace BachpanSchool.Areas.Examination.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // 1. Enums are stored as text in the unified database
-            //    (VARCHAR + CHECK constraint), so convert them to/from strings.
-            //    The original module used native PostgreSQL enum types.
-            modelBuilder.Entity<Student>()
-                .Property(e => e.CurrentStatus).HasConversion<string>();
-
-            modelBuilder.Entity<Student>()
-                .Property(e => e.DateOfBirth).HasColumnType("date");
-
-            modelBuilder.Entity<StudentEnrollment>()
-                .Property(e => e.Status).HasConversion<string>();
-
+            // 1. Core Academic Entity Configurations & Ignore Non-Exam Navigations
             modelBuilder.Entity<AcademicYear>(entity =>
             {
+                entity.ToTable("academic_years");
+                entity.HasKey(e => e.AcademicYearId);
                 entity.Property(e => e.StartDate).HasColumnType("date");
                 entity.Property(e => e.EndDate).HasColumnType("date");
+
+                entity.Ignore(e => e.Budgets);
+                entity.Ignore(e => e.DiaryEntries);
+                entity.Ignore(e => e.Expenses);
+                entity.Ignore(e => e.FeeStructures);
+                entity.Ignore(e => e.StudentCharges);
+                entity.Ignore(e => e.TeacherAssignments);
+                entity.Ignore(e => e.TeacherPayrolls);
             });
 
-            // 2. Core Academic Entity Configurations
             modelBuilder.Entity<Student>(entity =>
             {
                 entity.ToTable("students");
                 entity.HasKey(e => e.StudentId);
+                entity.Property(e => e.DateOfBirth).HasColumnType("date");
+                entity.Property(e => e.CreatedAt)
+                    .HasColumnType("timestamp without time zone")
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+                entity.Property(e => e.CurrentStatus)
+                    .HasMaxLength(11)
+                    .HasDefaultValueSql("'ACTIVE'::character varying");
+
+                entity.Ignore(e => e.DiaryStudentRemarks);
+                entity.Ignore(e => e.FeePayments);
+                entity.Ignore(e => e.InventoryTransactions);
+                entity.Ignore(e => e.NotificationLogs);
+                entity.Ignore(e => e.StudentCharges);
+                entity.Ignore(e => e.StudentGuardians);
+                entity.Ignore(e => e.StudentPurchases);
+                entity.Ignore(e => e.StudentStatusHistories);
             });
 
             modelBuilder.Entity<StudentEnrollment>(entity =>
             {
+                entity.ToTable("student_enrollments");
+                entity.HasKey(e => e.EnrollmentId);
+                entity.Property(e => e.EnrollmentDate).HasColumnType("date");
+                entity.Property(e => e.LeavingDate).HasColumnType("date");
+                entity.Property(e => e.Status)
+                    .HasMaxLength(11)
+                    .HasDefaultValueSql("'ACTIVE'::character varying");
+
                 entity.HasOne(e => e.Student)
-                      .WithMany(s => s.StudentEnrollments) // Use .WithMany() if Student.cs has no collection property
+                      .WithMany(s => s.StudentEnrollments)
                       .HasForeignKey(e => e.StudentId)
                       .OnDelete(DeleteBehavior.Restrict);
 
+                entity.HasOne(e => e.AcademicYear)
+                      .WithMany(a => a.StudentEnrollments)
+                      .HasForeignKey(e => e.AcademicYearId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.Class)
+                      .WithMany(c => c.StudentEnrollments)
+                      .HasForeignKey(e => e.ClassId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
                 entity.HasOne(e => e.Section)
-                      .WithMany() // Use .WithMany(sec => sec.StudentEnrollments) if Section.cs has the collection
+                      .WithMany(sec => sec.StudentEnrollments)
                       .HasForeignKey(e => e.SectionId)
                       .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Ignore(e => e.StudentAttendances);
+                entity.Ignore(e => e.StudentCharges);
             });
 
             modelBuilder.Entity<Subject>(entity =>
             {
                 entity.ToTable("subjects");
                 entity.HasKey(e => e.SubjectId);
+
+                entity.Ignore(e => e.DiaryEntries);
+                entity.Ignore(e => e.Products);
+                entity.Ignore(e => e.TeacherAssignments);
             });
 
             modelBuilder.Entity<Class>(entity =>
             {
                 entity.ToTable("classes");
                 entity.HasKey(e => e.ClassId);
+
+                entity.Ignore(e => e.DiaryEntries);
+                entity.Ignore(e => e.FeeStructures);
+                entity.Ignore(e => e.Products);
+                entity.Ignore(e => e.TeacherAssignments);
             });
 
             modelBuilder.Entity<ClassSubject>(entity =>
@@ -101,9 +144,38 @@ namespace BachpanSchool.Areas.Examination.Data
                 entity.ToTable("sections");
                 entity.HasKey(e => e.SectionId);
                 entity.HasAlternateKey(e => new { e.SectionId, e.ClassId });
+
+                entity.HasOne(e => e.Class)
+                      .WithMany(c => c.Sections)
+                      .HasForeignKey(e => e.ClassId);
+
+                entity.Ignore(e => e.DiaryEntries);
+                entity.Ignore(e => e.TeacherAssignments);
             });
 
-            // 3. Assessment Entity Configuration (Crucial column type mapping)
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.ToTable("users");
+                entity.HasKey(e => e.UserId);
+                entity.Property(e => e.CreatedAt)
+                    .HasColumnType("timestamp without time zone")
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                entity.Ignore(e => e.AuditLogs);
+                entity.Ignore(e => e.Budgets);
+                entity.Ignore(e => e.Expenses);
+                entity.Ignore(e => e.FeeDiscounts);
+                entity.Ignore(e => e.FeePayments);
+                entity.Ignore(e => e.InventoryTransactions);
+                entity.Ignore(e => e.Role);
+                entity.Ignore(e => e.StudentAttendances);
+                entity.Ignore(e => e.StudentPurchases);
+                entity.Ignore(e => e.StudentStatusHistories);
+                entity.Ignore(e => e.Teacher);
+                entity.Ignore(e => e.TeacherAttendances);
+            });
+
+            // 2. Assessment Entity Configuration (Crucial column type mapping)
             modelBuilder.Entity<Assessment>(entity =>
             {
                 entity.ToTable("assessments");
@@ -115,20 +187,26 @@ namespace BachpanSchool.Areas.Examination.Data
                       .HasMaxLength(20);
 
                 entity.Property(e => e.AssessmentDate)
-                      .HasColumnType("date");
-
-                entity.Property(e => e.AssessmentDate)
+                      .HasColumnType("date")
                       .HasDefaultValueSql("CURRENT_DATE");
 
+                entity.HasOne(e => e.AcademicYear)
+                      .WithMany(a => a.Assessments)
+                      .HasForeignKey(e => e.AcademicYearId);
+
+                entity.HasOne(e => e.Class)
+                      .WithMany(c => c.Assessments)
+                      .HasForeignKey(e => e.ClassId);
+
                 entity.HasOne(e => e.Section)
-                      .WithMany()
+                      .WithMany(s => s.Assessments)
                       .HasPrincipalKey(s => new { s.SectionId, s.ClassId })
                       .HasForeignKey(e => new { e.SectionId, e.ClassId })
                       .HasConstraintName("fk_assessment_section_class")
                       .OnDelete(DeleteBehavior.ClientSetNull);
             });
 
-            // 4. Assessment Subject Configuration
+            // 3. Assessment Subject Configuration
             modelBuilder.Entity<AssessmentSubject>(entity =>
             {
                 entity.ToTable("assessment_subjects");
@@ -146,9 +224,18 @@ namespace BachpanSchool.Areas.Examination.Data
                       .WithMany(a => a.AssessmentSubjects)
                       .HasForeignKey(e => e.AssessmentId)
                       .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.Class)
+                      .WithMany()
+                      .HasForeignKey(e => e.ClassId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(e => e.Subject)
+                      .WithMany(s => s.AssessmentSubjects)
+                      .HasForeignKey(e => e.SubjectId);
             });
 
-            // 5. Assessment Result Configuration
+            // 4. Assessment Result Configuration
             modelBuilder.Entity<AssessmentResult>(entity =>
             {
                 entity.ToTable("assessment_results");
@@ -175,12 +262,12 @@ namespace BachpanSchool.Areas.Examination.Data
                       .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(e => e.Student)
-                      .WithMany()
+                      .WithMany(s => s.AssessmentResults)
                       .HasForeignKey(e => e.StudentId)
                       .OnDelete(DeleteBehavior.Cascade);
 
-                entity.HasOne(e => e.User)
-                      .WithMany()
+                entity.HasOne(e => e.EnteredByNavigation)
+                      .WithMany(u => u.AssessmentResults)
                       .HasForeignKey(e => e.EnteredBy)
                       .OnDelete(DeleteBehavior.SetNull);
             });

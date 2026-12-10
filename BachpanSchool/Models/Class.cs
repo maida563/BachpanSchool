@@ -1,14 +1,23 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace BachpanSchool.Models;
 
+[Table("classes")]
 public partial class Class
 {
+    [Key]
+    [Column("class_id")]
     public int ClassId { get; set; }
 
-    public string ClassName { get; set; } = null!;
+    [Required]
+    [MaxLength(30)]
+    [Column("class_name")]
+    public string ClassName { get; set; } = string.Empty;
 
+    [Column("display_order")]
     public int DisplayOrder { get; set; }
 
     public virtual ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();

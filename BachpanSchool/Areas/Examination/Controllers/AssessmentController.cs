@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using BachpanSchool.Areas.Examination.Data;
-using BachpanSchool.Areas.Examination.Models;
+using BachpanSchool.Models;
 using BachpanSchool.Areas.Examination.Services;
 using BachpanSchool.Areas.Examination.ViewModels;
 

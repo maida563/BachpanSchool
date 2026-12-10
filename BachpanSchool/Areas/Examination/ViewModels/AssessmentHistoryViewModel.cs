@@ -1,4 +1,4 @@
-using BachpanSchool.Areas.Examination.Models;
+using BachpanSchool.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace BachpanSchool.Areas.Examination.ViewModels

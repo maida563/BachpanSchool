@@ -1,4 +1,4 @@
-using BachpanSchool.Areas.Examination.Models;
+using BachpanSchool.Models;
 using System.Collections.Generic;
 
 namespace BachpanSchool.Areas.Examination.ViewModels

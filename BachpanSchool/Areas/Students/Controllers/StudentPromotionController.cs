@@ -1,4 +1,4 @@
-﻿using BachpanSchool.Areas.Examination.Data;
+using BachpanSchool.Areas.Examination.Data;
 using BachpanSchool.Authorization;
 using BachpanSchool.Data;
 using BachpanSchool.Models;
@@ -7,8 +7,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using AssessmentTypeEnum =
-    BachpanSchool.Areas.Examination.Models.AssessmentTypeEnum;
 
 namespace BachpanSchool.Areas.Students.Controllers;
 

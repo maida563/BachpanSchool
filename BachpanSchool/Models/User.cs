@@ -1,22 +1,37 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace BachpanSchool.Models;
 
+[Table("users")]
 public partial class User
 {
+    [Key]
+    [Column("user_id")]
     public int UserId { get; set; }
 
-    public string Username { get; set; } = null!;
+    [Required]
+    [MaxLength(50)]
+    [Column("username")]
+    public string Username { get; set; } = string.Empty;
 
-    public string PasswordHash { get; set; } = null!;
+    [Required]
+    [MaxLength(255)]
+    [Column("password_hash")]
+    public string PasswordHash { get; set; } = string.Empty;
 
+    [Column("role_id")]
     public int RoleId { get; set; }
 
+    [Column("teacher_id")]
     public long? TeacherId { get; set; }
 
-    public bool IsActive { get; set; }
+    [Column("is_active")]
+    public bool IsActive { get; set; } = true;
 
+    [Column("created_at")]
     public DateTime CreatedAt { get; set; }
 
     public virtual ICollection<AssessmentResult> AssessmentResults { get; set; } = new List<AssessmentResult>();

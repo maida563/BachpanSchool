@@ -1,4 +1,4 @@
-namespace BachpanSchool.Areas.Examination.Models
+namespace BachpanSchool.Models
 {
     public enum AssessmentTypeEnum
     {

@@ -15,7 +15,36 @@ const HOST = '0.0.0.0';
 
 const store = createInitialStore();
 let currentUser = 'System Admin';
+let isAuthenticated = false;
+let activeCaptchaCode = '';
 let pendingFlash: string | null = null;
+
+function generateCaptchaSvg(): { code: string; svg: string } {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 5; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  const lineColors = ['#94a3b8', '#e12529', '#001f3f', '#64748b'];
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="165" height="46" viewBox="0 0 165 46">';
+  svg += '<rect width="165" height="46" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>';
+  for (let i = 0; i < 6; i++) {
+    const x1 = Math.floor(Math.random() * 165);
+    const y1 = Math.floor(Math.random() * 46);
+    const x2 = Math.floor(Math.random() * 165);
+    const y2 = Math.floor(Math.random() * 46);
+    svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineColors[i % lineColors.length]}" stroke-width="1.2" opacity="0.45"/>`;
+  }
+  for (let i = 0; i < code.length; i++) {
+    const x = 18 + i * 28;
+    const y = 28 + Math.floor(Math.random() * 7);
+    const angle = Math.floor(Math.random() * 37) - 18;
+    const fill = i % 2 === 0 ? '#001f3f' : '#c62828';
+    svg += `<text x="${x}" y="${y}" font-family="Consolas, monospace" font-size="24" font-weight="bold" fill="${fill}" transform="rotate(${angle} ${x} ${y})">${code[i]}</text>`;
+  }
+  svg += '</svg>';
+  return { code, svg };
+}
 
 function consumeFlash(): string | null {
   const msg = pendingFlash;
@@ -37,8 +66,19 @@ app.get('/health', (_req: Request, res: Response) => {
 // ========================
 // ACCOUNT & PORTAL
 // ========================
+app.get('/Account/CaptchaImage', (_req: Request, res: Response) => {
+  const { code, svg } = generateCaptchaSvg();
+  activeCaptchaCode = code;
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('image/svg+xml').send(svg);
+});
+
 app.get('/', (_req: Request, res: Response) => {
-  res.render('portal', { currentUser });
+  if (isAuthenticated) {
+    res.redirect('/Account/PortalOptions');
+    return;
+  }
+  res.render('login', { error: null, username: '' });
 });
 
 app.get('/Account/PortalOptions', (_req: Request, res: Response) => {
@@ -46,21 +86,47 @@ app.get('/Account/PortalOptions', (_req: Request, res: Response) => {
 });
 
 app.get('/Account/Login', (_req: Request, res: Response) => {
-  res.render('login', { error: null });
+  if (isAuthenticated) {
+    res.redirect('/Account/PortalOptions');
+    return;
+  }
+  res.render('login', { error: null, username: '' });
 });
 
 app.post('/Account/Login', (req: Request, res: Response) => {
   const username = String(req.body.username || '').trim();
   const password = String(req.body.password || '').trim();
-  if (!username || !password) {
-    res.status(400).render('login', { error: 'Please enter both username and password.' });
+  const captchaCode = String(req.body.captchaCode || '').trim().toUpperCase();
+
+  const expectedCaptcha = activeCaptchaCode;
+  activeCaptchaCode = '';
+
+  if (!expectedCaptcha || captchaCode !== expectedCaptcha) {
+    res.status(400).render('login', {
+      error: 'Invalid CAPTCHA code. Please try again.',
+      username,
+    });
     return;
   }
-  currentUser = username === 'admin' ? 'System Admin' : username;
+
+  if (!username || !password) {
+    res.status(400).render('login', {
+      error: 'Invalid username or password.',
+      username,
+    });
+    return;
+  }
+
+  isAuthenticated = true;
+  currentUser =
+    username === 'admin' || username === 'admin@bcp2620'
+      ? 'System Admin'
+      : username;
   res.redirect('/Account/PortalOptions');
 });
 
 app.post('/Account/Logout', (_req: Request, res: Response) => {
+  isAuthenticated = false;
   res.redirect('/Account/Login');
 });
 

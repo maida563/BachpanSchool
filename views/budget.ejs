@@ -1,0 +1,267 @@
+<%- include('partials/shell-top', { title, moduleTitle: 'Budget Management', moduleIcon: 'bi-bank', currentUser }) %>
+
+<div class="workspace-wrapper">
+  <aside class="left-sidebar d-print-none">
+    <div class="sidebar-brand-block">
+      <div class="sidebar-brand-icon"><i class="bi bi-bank"></i></div>
+      <div>
+        <div class="sidebar-brand-title">Bachpan School</div>
+        <div class="sidebar-brand-subtitle">Budget &amp; Stock</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Budget Module</div>
+    <a href="/Budget/Home" class="sidebar-stack-item <%= tab === 'overview' ? 'active' : '' %>">
+      <i class="bi bi-speedometer2"></i><span>Budget Overview</span>
+    </a>
+    <a href="/Budget/Home/SetTotal" class="sidebar-stack-item <%= tab === 'setTotal' ? 'active' : '' %>">
+      <i class="bi bi-bank"></i><span>Total School Budget</span>
+    </a>
+    <a href="/Budget/Expenses" class="sidebar-stack-item <%= tab === 'expenses' ? 'active' : '' %>">
+      <i class="bi bi-receipt"></i><span>Expenses</span>
+    </a>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Stock</div>
+    <a href="/Budget/Products" class="sidebar-stack-item <%= tab === 'products' ? 'active' : '' %>">
+      <i class="bi bi-box-seam"></i><span>Stock Overview</span>
+    </a>
+    <a href="/Budget/Products?category=BOOK" class="sidebar-stack-item <%= tab === 'products' && categoryFilter === 'BOOK' ? 'active' : '' %>">
+      <i class="bi bi-book"></i><span>Books</span>
+    </a>
+    <a href="/Budget/Products?category=UNIFORM" class="sidebar-stack-item <%= tab === 'products' && categoryFilter === 'UNIFORM' ? 'active' : '' %>">
+      <i class="bi bi-person-standing-dress"></i><span>Uniforms</span>
+    </a>
+    <a href="/Budget/Stock/LowStock" class="sidebar-stack-item <%= tab === 'lowstock' ? 'active' : '' %>">
+      <i class="bi bi-exclamation-triangle"></i><span>Low Stock Alerts</span>
+    </a>
+  </aside>
+
+  <main class="main-content-area" role="main">
+    <% if (flash) { %>
+      <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><%= flash %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <% if (tab === 'overview') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">Budget Overview</h2>
+          <p class="text-muted">Total budget, money spent, money remaining, and stock for <%= dash.activeYear.yearName %>.</p>
+        </div>
+        <a href="/Budget/Home/SetTotal" class="btn btn-outline-primary btn-sm">Add Funds / Edit Opening Balance</a>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+          <div class="card kpi-card h-100"><div class="card-body">
+            <div class="kpi-label">Total Budget</div>
+            <div class="kpi-value">Rs. <%= dash.totalBudget.toLocaleString() %></div>
+            <div class="row g-2 mt-2 small text-center">
+              <div class="col-3"><div class="text-muted">Opening</div><div class="fw-semibold">Rs. <%= dash.cfg.openingBalance.toLocaleString() %></div></div>
+              <div class="col-3"><div class="text-muted">Fees</div><div class="fw-semibold text-success">+ Rs. <%= dash.feeIncome.toLocaleString() %></div></div>
+              <div class="col-3"><div class="text-muted">Store</div><div class="fw-semibold text-success">+ Rs. <%= dash.storeIncome.toLocaleString() %></div></div>
+              <div class="col-3"><div class="text-muted">Other</div><div class="fw-semibold text-success">+ Rs. <%= dash.cfg.otherFunds.toLocaleString() %></div></div>
+            </div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card kpi-card h-100"><div class="card-body">
+            <div class="kpi-label">Spent (Expenses)</div>
+            <div class="kpi-value">Rs. <%= dash.totalSpent.toLocaleString() %></div>
+            <% const pct = dash.totalBudget > 0 ? Math.min(100, Math.round(dash.totalSpent * 100 / dash.totalBudget)) : 0; %>
+            <div class="usage mt-2">
+              <div class="usage-track"><div class="usage-fill <%= pct > 85 ? 'warn' : '' %>" style="width:<%= pct %>%"></div></div>
+              <div class="usage-meta"><span><%= pct %>% used</span></div>
+            </div>
+          </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="card kpi-card h-100"><div class="card-body">
+            <div class="kpi-label">Remaining Budget</div>
+            <div class="kpi-value <%= dash.remaining === 0 ? 'text-danger' : 'text-success' %>">Rs. <%= dash.remaining.toLocaleString() %></div>
+            <div class="kpi-sub">Total Budget minus spent</div>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+          <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <strong><i class="bi bi-people me-1"></i>Student Fees (Income)</strong>
+              <a href="/Students/StudentCharges" class="btn btn-sm btn-outline-primary">Open Fees &amp; Charges</a>
+            </div>
+            <div class="card-body">
+              <div class="row text-center g-2">
+                <div class="col-3"><div class="kpi-label">Expected</div><div class="fw-bold amount">Rs. <%= dash.expectedFeeIncome.toLocaleString() %></div><div class="small text-muted"><%= dash.enrolledStudents %> students</div></div>
+                <div class="col-3"><div class="kpi-label">Collected</div><div class="fw-bold amount text-success">Rs. <%= dash.feeIncome.toLocaleString() %></div></div>
+                <div class="col-3"><div class="kpi-label">Outstanding</div><div class="fw-bold amount text-danger">Rs. <%= dash.feeOutstanding.toLocaleString() %></div></div>
+                <div class="col-3"><div class="kpi-label">Store Sales</div><div class="fw-bold amount">Rs. <%= dash.storeIncome.toLocaleString() %></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <strong><i class="bi bi-person-badge me-1"></i>Teacher Salaries (Expense)</strong>
+              <a href="/Teachers/TeacherPayrolls" class="btn btn-sm btn-outline-primary">Open Payroll</a>
+            </div>
+            <div class="card-body">
+              <div class="row text-center g-2">
+                <div class="col-6"><div class="kpi-label">Salaries Paid</div><div class="fw-bold amount">Rs. <%= dash.salarySpent.toLocaleString() %></div><div class="small text-muted"><%= dash.salaryPayments %> payment(s)</div></div>
+                <div class="col-6"><div class="kpi-label">Share of Spending</div><div class="fw-bold amount"><%= dash.totalSpent > 0 ? Math.round(dash.salarySpent * 100 / dash.totalSpent) : 0 %>%</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-xl-6">
+          <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <strong>Spending by Category</strong>
+              <a href="/Budget/Expenses" class="btn btn-sm btn-outline-primary">+ Add Expense</a>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Category</th><th class="text-end">Spent</th><th class="text-end">Share</th></tr></thead>
+                <tbody>
+                  <% dash.categories.forEach(c => { %>
+                    <tr>
+                      <td class="fw-semibold"><%= c.label %></td>
+                      <td class="text-end amount">Rs. <%= c.spent.toLocaleString() %></td>
+                      <td class="text-end amount"><%= dash.totalSpent > 0 ? Math.round(c.spent * 100 / dash.totalSpent) : 0 %>%</td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-6">
+          <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+              <div>
+                <strong>Low Stock Alerts</strong>
+                <div class="small text-muted">Stock value on hand: Rs. <%= dash.stockValue.toLocaleString() %></div>
+              </div>
+              <a href="/Budget/Stock/LowStock" class="btn btn-sm btn-outline-danger">View Stock</a>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Item</th><th class="text-center">Available</th><th>Status</th></tr></thead>
+                <tbody>
+                  <% if (dash.lowStock.length === 0) { %>
+                    <tr><td colspan="3" class="text-center text-muted py-4">All items are stocked above alert level.</td></tr>
+                  <% } %>
+                  <% dash.lowStock.forEach(p => { %>
+                    <tr>
+                      <td class="fw-semibold"><%= p.productName %></td>
+                      <td class="text-center"><%= p.stockQty %> / <%= p.reorderLevel %></td>
+                      <td><span class="status-pill <%= p.status === 'OUT' ? 'out' : 'low' %>"><%= p.status %></span></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <% } else if (tab === 'setTotal') { %>
+      <div class="page-head">
+        <div><h2 class="mb-1">Total School Budget</h2><p class="text-muted">Update opening balance and other funds for <%= dash.activeYear.yearName %>.</p></div>
+      </div>
+      <div class="card" style="max-width:520px;"><div class="card-body">
+        <form method="post" action="/Budget/Home/SetTotal" class="vstack gap-3">
+          <div>
+            <label class="form-label fw-semibold">Opening Balance (Rs.)</label>
+            <input name="openingBalance" type="number" class="form-control" value="<%= dash.cfg.openingBalance %>" required />
+          </div>
+          <div>
+            <label class="form-label fw-semibold">Other Funds / Grants (Rs.)</label>
+            <input name="otherFunds" type="number" class="form-control" value="<%= dash.cfg.otherFunds %>" required />
+          </div>
+          <button type="submit" class="btn btn-danger">Save Budget Funds</button>
+        </form>
+      </div></div>
+
+    <% } else if (tab === 'expenses') { %>
+      <div class="page-head">
+        <div><h2 class="mb-1">Expenses</h2><p class="text-muted">Record and review expenses deducted from the Total Budget.</p></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="card"><div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="text-end">Amount</th></tr></thead>
+              <tbody>
+                <% expensesList.forEach(e => { %>
+                  <tr>
+                    <td><%= e.expenseDate %></td>
+                    <td class="fw-semibold"><%= e.description %></td>
+                    <td><%= e.categoryLabel %></td>
+                    <td class="text-end amount text-danger">Rs. <%= e.amount.toLocaleString() %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div></div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card"><div class="card-body">
+            <h6 class="fw-bold mb-3">Record Expense</h6>
+            <form method="post" action="/Budget/Expenses/Create" class="vstack gap-2">
+              <select name="budgetCategoryId" class="form-select form-select-sm">
+                <% categories.forEach(cat => { %><option value="<%= cat.budgetCategoryId %>"><%= cat.label %></option><% }) %>
+              </select>
+              <input name="description" class="form-control form-control-sm" placeholder="Expense description" required />
+              <input name="amount" type="number" class="form-control form-control-sm" placeholder="Amount (Rs.)" min="1" required />
+              <input name="expenseDate" type="date" class="form-control form-control-sm" value="<%= new Date().toISOString().slice(0,10) %>" required />
+              <button type="submit" class="btn btn-danger btn-sm mt-1">Add Expense</button>
+            </form>
+          </div></div>
+        </div>
+      </div>
+
+    <% } else if (tab === 'products' || tab === 'lowstock') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1"><%= tab === 'lowstock' ? 'Low Stock Alerts' : 'School Store & Stock' %></h2>
+          <p class="text-muted">Books, stationery, and uniforms inventory.</p>
+        </div>
+      </div>
+      <div class="card"><div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Item</th><th>Category</th><th class="text-end">Unit Price</th><th class="text-center">In Stock</th><th>Status</th><th>Restock (+10)</th></tr></thead>
+          <tbody>
+            <% productsList.forEach(p => { %>
+              <tr>
+                <td class="fw-semibold"><%= p.productName %></td>
+                <td><%= p.category %></td>
+                <td class="text-end amount">Rs. <%= p.unitPrice.toLocaleString() %></td>
+                <td class="text-center fw-bold"><%= p.stockQty %></td>
+                <td>
+                  <span class="status-pill <%= p.stockQty <= 0 ? 'out' : (p.stockQty <= p.reorderLevel ? 'low' : 'ok') %>">
+                    <%= p.stockQty <= 0 ? 'OUT' : (p.stockQty <= p.reorderLevel ? 'LOW' : 'OK') %>
+                  </span>
+                </td>
+                <td>
+                  <form method="post" action="/Budget/Stock/Restock/<%= p.productId %>" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-primary">+10 Units</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div></div>
+    <% } %>
+
+<%- include('partials/shell-bottom') %>

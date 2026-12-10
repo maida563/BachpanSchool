@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using BachpanSchool.Areas.Examination.Data;
+using BachpanSchool.Data;
 using BachpanSchool.Models;
 using BachpanSchool.Areas.Examination.ViewModels;
 
@@ -27,9 +27,9 @@ namespace BachpanSchool.Areas.Examination.Services
 
     public class ExamService : IExamService
     {
-        private readonly ExamDbContext _context;
+        private readonly SchoolDbContext _context;
 
-        public ExamService(ExamDbContext context)
+        public ExamService(SchoolDbContext context)
         {
             _context = context;
         }

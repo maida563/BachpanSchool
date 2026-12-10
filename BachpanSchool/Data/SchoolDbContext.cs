@@ -129,6 +129,7 @@ public partial class SchoolDbContext : DbContext
             entity.Property(e => e.AcademicYearId).HasColumnName("academic_year_id");
             entity.Property(e => e.AssessmentDate)
                 .HasColumnType("date")
+                .HasDefaultValueSql("CURRENT_DATE")
                 .HasColumnName("assessment_date");
             entity.Property(e => e.AssessmentName)
                 .HasMaxLength(100)
@@ -1419,4 +1420,33 @@ public partial class SchoolDbContext : DbContext
     }
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        NormaliseDateTimes();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    public override int SaveChanges()
+    {
+        NormaliseDateTimes();
+        return base.SaveChanges();
+    }
+
+    private void NormaliseDateTimes()
+    {
+        var entries = ChangeTracker.Entries()
+            .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified);
+
+        foreach (var entry in entries)
+        {
+            foreach (var property in entry.Properties)
+            {
+                if (property.CurrentValue is not DateTime dt) continue;
+
+                var local = dt.Kind == DateTimeKind.Utc ? dt.ToLocalTime() : dt;
+                property.CurrentValue = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+            }
+        }
+    }
 }

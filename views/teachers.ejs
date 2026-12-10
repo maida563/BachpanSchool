@@ -1,0 +1,219 @@
+<%- include('partials/shell-top', { title, moduleTitle: 'Teacher Management', moduleIcon: 'bi-person-badge-fill', currentUser, useTeachersCss: true }) %>
+
+<div class="workspace-wrapper">
+  <aside class="left-sidebar d-print-none">
+    <div class="sidebar-brand-block">
+      <div class="sidebar-brand-icon"><i class="bi bi-person-badge-fill"></i></div>
+      <div>
+        <div class="sidebar-brand-title">Bachpan School</div>
+        <div class="sidebar-brand-subtitle">Teacher Module</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Teachers</div>
+    <a href="/Teachers/Teachers" class="sidebar-stack-item <%= tab === 'list' ? 'active' : '' %>">
+      <i class="bi bi-people"></i><span>All Teachers</span>
+    </a>
+    <a href="/Teachers/Teachers/Create" class="sidebar-stack-item <%= tab === 'create' ? 'active' : '' %>">
+      <i class="bi bi-person-plus"></i><span>Add Teacher</span>
+    </a>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Records</div>
+    <a href="/Teachers/TeacherAttendances" class="sidebar-stack-item <%= tab === 'attendance' ? 'active' : '' %>">
+      <i class="bi bi-calendar-check"></i><span>Teacher Attendance</span>
+    </a>
+    <a href="/Teachers/TeacherAssignments" class="sidebar-stack-item <%= tab === 'assignments' ? 'active' : '' %>">
+      <i class="bi bi-journal-bookmark"></i><span>Teacher Assignments</span>
+    </a>
+    <a href="/Teachers/TeacherPayrolls" class="sidebar-stack-item <%= tab === 'payroll' ? 'active' : '' %>">
+      <i class="bi bi-cash-coin"></i><span>Teacher Payroll</span>
+    </a>
+  </aside>
+
+  <main class="main-content-area" role="main">
+    <% if (flash) { %>
+      <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><%= flash %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <% if (tab === 'list') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">Teacher Management</h2>
+          <p class="text-muted">Manage teaching faculty, status, and monthly salary rates.</p>
+        </div>
+        <a href="/Teachers/Teachers/Create" class="btn btn-danger"><i class="bi bi-person-plus me-1"></i> Add Teacher</a>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card kpi-card"><div class="card-body">
+          <div class="kpi-label">Total Teachers</div>
+          <div class="kpi-value"><%= teachers.length %></div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card kpi-card"><div class="card-body">
+          <div class="kpi-label">Active</div>
+          <div class="kpi-value text-success"><%= teachers.filter(t => t.currentStatus === 'Active').length %></div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card kpi-card"><div class="card-body">
+          <div class="kpi-label">Inactive</div>
+          <div class="kpi-value text-danger"><%= teachers.filter(t => t.currentStatus !== 'Active').length %></div>
+        </div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr><th>Name</th><th>Qualification</th><th>Specialization</th><th>Phone</th><th class="text-end">Monthly Salary</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              <% teachers.forEach(t => { %>
+                <tr>
+                  <td>
+                    <div class="fw-bold"><%= t.fullName %></div>
+                    <div class="small text-muted"><%= t.email %></div>
+                  </td>
+                  <td><%= t.qualification %></td>
+                  <td><%= t.specialization %></td>
+                  <td><%= t.phone %></td>
+                  <td class="text-end amount">Rs. <%= t.monthlySalary.toLocaleString() %></td>
+                  <td>
+                    <span class="teacher-status <%= t.currentStatus === 'Active' ? '' : 'inactive' %>"><%= t.currentStatus %></span>
+                  </td>
+                  <td>
+                    <form method="post" action="/Teachers/Teachers/Toggle/<%= t.teacherId %>" class="m-0">
+                      <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <%= t.currentStatus === 'Active' ? 'Set Inactive' : 'Set Active' %>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    <% } else if (tab === 'create') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">Add New Teacher</h2>
+          <p class="text-muted">Register a teacher profile and salary terms.</p>
+        </div>
+        <a href="/Teachers/Teachers" class="btn btn-outline-primary">Back to Teachers</a>
+      </div>
+      <div class="card"><div class="card-body">
+        <form method="post" action="/Teachers/Teachers/Create" class="row g-3">
+          <div class="col-md-6"><label class="form-label fw-semibold">Full Name</label><input name="fullName" class="form-control" required /></div>
+          <div class="col-md-6"><label class="form-label fw-semibold">Email</label><input name="email" type="email" class="form-control" required /></div>
+          <div class="col-md-4"><label class="form-label fw-semibold">Phone</label><input name="phone" class="form-control" required /></div>
+          <div class="col-md-4"><label class="form-label fw-semibold">Qualification</label><input name="qualification" class="form-control" placeholder="M.Sc / B.Ed" required /></div>
+          <div class="col-md-4"><label class="form-label fw-semibold">Specialization</label><input name="specialization" class="form-control" placeholder="Mathematics" required /></div>
+          <div class="col-md-4"><label class="form-label fw-semibold">Monthly Salary (Rs.)</label><input name="monthlySalary" type="number" class="form-control" value="35000" required /></div>
+          <div class="col-12"><button type="submit" class="btn btn-danger px-4">Save Teacher</button></div>
+        </form>
+      </div></div>
+
+    <% } else if (tab === 'attendance') { %>
+      <div class="page-head">
+        <div><h2 class="mb-1">Teacher Attendance</h2><p class="text-muted">Daily faculty presence tracking.</p></div>
+      </div>
+      <div class="card"><div class="card-body">
+        <form method="post" action="/Teachers/TeacherAttendances/Mark">
+          <table class="table table-hover align-middle">
+            <thead><tr><th>Teacher</th><th>Specialization</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+              <% attendanceRows.forEach(r => { %>
+                <tr>
+                  <td class="fw-semibold"><%= r.fullName %></td>
+                  <td><%= r.specialization %></td>
+                  <td><%= r.date %></td>
+                  <td>
+                    <select name="status_<%= r.teacherId %>" class="form-select form-select-sm" style="max-width:140px;">
+                      <option value="Present" <%= r.status === 'Present' ? 'selected' : '' %>>Present</option>
+                      <option value="Absent" <%= r.status === 'Absent' ? 'selected' : '' %>>Absent</option>
+                      <option value="Leave" <%= r.status === 'Leave' ? 'selected' : '' %>>Leave</option>
+                    </select>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <button type="submit" class="btn btn-primary">Save Attendance</button>
+        </form>
+      </div></div>
+
+    <% } else if (tab === 'assignments') { %>
+      <div class="page-head">
+        <div><h2 class="mb-1">Teacher Assignments</h2><p class="text-muted">Class &amp; subject allocations for the active session.</p></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="card"><div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr><th>Teacher</th><th>Class / Section</th><th>Subject</th></tr></thead>
+              <tbody>
+                <% assignmentRows.forEach(a => { %>
+                  <tr><td class="fw-semibold"><%= a.teacherName %></td><td><%= a.className %> - <%= a.sectionName %></td><td><%= a.subjectName %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div></div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card"><div class="card-body">
+            <h6 class="fw-bold mb-3">Assign Teacher</h6>
+            <form method="post" action="/Teachers/TeacherAssignments/Create" class="vstack gap-2">
+              <select name="teacherId" class="form-select form-select-sm">
+                <% teachers.forEach(t => { %><option value="<%= t.teacherId %>"><%= t.fullName %></option><% }) %>
+              </select>
+              <select name="sectionId" class="form-select form-select-sm">
+                <% sections.forEach(s => { const c = classes.find(cl => cl.classId === s.classId); %>
+                  <option value="<%= s.sectionId %>"><%= c ? c.className : '' %> - <%= s.sectionName %></option>
+                <% }) %>
+              </select>
+              <select name="subjectId" class="form-select form-select-sm">
+                <% subjects.forEach(sub => { %><option value="<%= sub.subjectId %>"><%= sub.subjectName %></option><% }) %>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Add Assignment</button>
+            </form>
+          </div></div>
+        </div>
+      </div>
+
+    <% } else if (tab === 'payroll') { %>
+      <div class="page-head">
+        <div><h2 class="mb-1">Teacher Payroll</h2><p class="text-muted">Marking a salary Paid automatically syncs it into Budget expenses.</p></div>
+      </div>
+      <div class="card"><div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Teacher</th><th>Month</th><th class="text-end">Basic</th><th class="text-end">Allowances</th><th class="text-end">Net Salary</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <% payrollRows.forEach(p => { %>
+              <tr>
+                <td class="fw-semibold"><%= p.teacherName %></td>
+                <td><%= p.monthLabel %></td>
+                <td class="text-end amount">Rs. <%= p.basicSalary.toLocaleString() %></td>
+                <td class="text-end amount">Rs. <%= p.allowances.toLocaleString() %></td>
+                <td class="text-end fw-bold amount">Rs. <%= p.netSalary.toLocaleString() %></td>
+                <td><span class="status-pill <%= p.status === 'Paid' ? 'ok' : 'low' %>"><%= p.status %></span></td>
+                <td>
+                  <% if (p.status !== 'Paid') { %>
+                    <form method="post" action="/Teachers/TeacherPayrolls/MarkPaid/<%= p.payrollId %>" class="m-0">
+                      <button type="submit" class="btn btn-sm btn-success">Mark Paid</button>
+                    </form>
+                  <% } else { %>
+                    <span class="text-muted small">Paid <%= p.paidDate || '' %></span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div></div>
+    <% } %>
+
+<%- include('partials/shell-bottom') %>

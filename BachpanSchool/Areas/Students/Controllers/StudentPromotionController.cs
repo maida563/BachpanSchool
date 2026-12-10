@@ -1,4 +1,3 @@
-using BachpanSchool.Areas.Examination.Data;
 using BachpanSchool.Authorization;
 using BachpanSchool.Data;
 using BachpanSchool.Models;
@@ -18,12 +17,10 @@ public class StudentPromotionController : Controller
     private const decimal PassPercentage = 40m;
 
     private readonly SchoolDbContext _school;
-    private readonly ExamDbContext _exam;
 
-    public StudentPromotionController(SchoolDbContext school, ExamDbContext exam)
+    public StudentPromotionController(SchoolDbContext school)
     {
         _school = school;
-        _exam = exam;
     }
 
     [HttpGet]
@@ -611,7 +608,7 @@ public class StudentPromotionController : Controller
             AssessmentTypeEnum.THIRD_TERM
         };
 
-        var assessments = await _exam.Assessments
+        var assessments = await _school.Assessments
             .AsNoTracking()
             .Include(a => a.AssessmentSubjects)
                 .ThenInclude(s => s.AssessmentResults)

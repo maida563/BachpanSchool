@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using BachpanSchool.Areas.Examination.Data;
+using BachpanSchool.Data;
 using BachpanSchool.Models;
 using BachpanSchool.Areas.Examination.Services;
 using BachpanSchool.Areas.Examination.ViewModels;
@@ -16,10 +16,10 @@ namespace BachpanSchool.Areas.Examination.Controllers
     public class AssessmentController : Controller
     {
         private readonly IExamService _examService;
-        private readonly ExamDbContext _context;
+        private readonly SchoolDbContext _context;
         private readonly IClassEvaluationService _evaluationService;
 
-        public AssessmentController(ExamDbContext context, IExamService examService, IClassEvaluationService evaluationService)
+        public AssessmentController(SchoolDbContext context, IExamService examService, IClassEvaluationService evaluationService)
         {
             _context = context;
             _examService = examService;

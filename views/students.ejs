@@ -1,0 +1,392 @@
+<%- include('partials/shell-top', { title, moduleTitle: 'Student Management', moduleIcon: 'bi-people-fill', currentUser }) %>
+
+<div class="workspace-wrapper">
+  <aside class="left-sidebar d-print-none">
+    <div class="sidebar-brand-block">
+      <div class="sidebar-brand-icon"><i class="bi bi-people-fill"></i></div>
+      <div>
+        <div class="sidebar-brand-title">Bachpan School</div>
+        <div class="sidebar-brand-subtitle">Student Module</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Students</div>
+    <a href="/Students/Home" class="sidebar-stack-item <%= tab === 'dashboard' ? 'active' : '' %>">
+      <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+    </a>
+    <a href="/Students/Students" class="sidebar-stack-item <%= tab === 'students' ? 'active' : '' %>">
+      <i class="bi bi-people"></i><span>All Students</span>
+    </a>
+    <a href="/Students/Students/Create" class="sidebar-stack-item <%= tab === 'create' ? 'active' : '' %>">
+      <i class="bi bi-person-plus"></i><span>New Admission</span>
+    </a>
+    <a href="/Students/StudentAttendances" class="sidebar-stack-item <%= tab === 'attendance' ? 'active' : '' %>">
+      <i class="bi bi-calendar-check"></i><span>Student Attendance</span>
+    </a>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">Fees &amp; Academic</div>
+    <a href="/Students/StudentCharges" class="sidebar-stack-item <%= tab === 'charges' ? 'active' : '' %>">
+      <i class="bi bi-cash-stack"></i><span>Fees &amp; Charges</span>
+    </a>
+    <a href="/Students/Classes" class="sidebar-stack-item <%= tab === 'classes' ? 'active' : '' %>">
+      <i class="bi bi-building"></i><span>Classes &amp; Sections</span>
+    </a>
+    <a href="/Students/StudentPromotion" class="sidebar-stack-item <%= tab === 'promotion' ? 'active' : '' %>">
+      <i class="bi bi-graph-up-arrow"></i><span>Student Promotion</span>
+    </a>
+  </aside>
+
+  <main class="main-content-area" role="main">
+    <% if (flash) { %>
+      <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><%= flash %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <% if (tab === 'dashboard') { %>
+      <div class="mb-4">
+        <h2 class="mb-1">Bachpan School Portal</h2>
+        <p class="text-muted mb-0">Simple, focused access to students, attendance, and fee management.</p>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="card kpi-card h-100"><div class="card-body">
+            <div class="kpi-label">Active Students</div>
+            <div class="kpi-value"><%= stats.activeStudents %></div>
+            <div class="kpi-sub">Enrolled in <%= currentYear.yearName %></div>
+          </div></div>
+        </div>
+        <div class="col-md-3">
+          <div class="card kpi-card h-100"><div class="card-body">
+            <div class="kpi-label">Classes / Sections</div>
+            <div class="kpi-value"><%= stats.classesCount %> / <%= stats.sectionsCount %></div>
+            <div class="kpi-sub">Active academic structure</div>
+          </div></div>
+        </div>
+        <div class="col-md-3">
+          <div class="card kpi-card h-100"><div class="card-body">
+            <div class="kpi-label">Fees Collected</div>
+            <div class="kpi-value text-success">Rs. <%= stats.feesCollected.toLocaleString() %></div>
+            <div class="kpi-sub">Out of Rs. <%= stats.feesExpected.toLocaleString() %></div>
+          </div></div>
+        </div>
+        <div class="col-md-3">
+          <div class="card kpi-card h-100"><div class="card-body">
+            <div class="kpi-label">Present Today</div>
+            <div class="kpi-value"><%= stats.presentToday %> / <%= stats.activeStudents %></div>
+            <div class="kpi-sub">Latest attendance log</div>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <div>
+            <strong><i class="bi bi-gear-wide-connected me-2"></i>Academic Setup</strong>
+            <div class="small text-muted">Essential academic foundation ready for operations.</div>
+          </div>
+          <span class="badge bg-success rounded-pill px-3 py-2">5 / 5 Completed</span>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6 col-xl-4">
+              <div class="border rounded-3 p-3 h-100" style="border-left: 4px solid #438b65 !important;">
+                <div class="fw-bold mb-1">1. Academic Years <i class="bi bi-patch-check-fill text-success"></i></div>
+                <div class="small text-muted mb-2"><%= academicYears.length %> session(s) configured (Current: <%= currentYear.yearName %>).</div>
+                <a href="/Students/Classes" class="btn btn-sm btn-light">Manage Years &rarr;</a>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="border rounded-3 p-3 h-100" style="border-left: 4px solid #438b65 !important;">
+                <div class="fw-bold mb-1">2. Classes &amp; Fee Structure <i class="bi bi-patch-check-fill text-success"></i></div>
+                <div class="small text-muted mb-2"><%= stats.classesCount %> classes configured with monthly fees.</div>
+                <a href="/Students/Classes" class="btn btn-sm btn-light">View Classes &rarr;</a>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="border rounded-3 p-3 h-100" style="border-left: 4px solid #438b65 !important;">
+                <div class="fw-bold mb-1">3. Sections &amp; Subjects <i class="bi bi-patch-check-fill text-success"></i></div>
+                <div class="small text-muted mb-2"><%= stats.sectionsCount %> sections across Nursery to Class 3.</div>
+                <a href="/Students/Classes" class="btn btn-sm btn-light">View Sections &rarr;</a>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="border rounded-3 p-3 h-100" style="border-left: 4px solid #438b65 !important;">
+                <div class="fw-bold mb-1">4. Student Admissions <i class="bi bi-patch-check-fill text-success"></i></div>
+                <div class="small text-muted mb-2"><%= stats.activeStudents %> active students enrolled.</div>
+                <a href="/Students/Students" class="btn btn-sm btn-light">All Students &rarr;</a>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="border rounded-3 p-3 h-100" style="border-left: 4px solid #438b65 !important;">
+                <div class="fw-bold mb-1">5. Monthly Fee Generation <i class="bi bi-patch-check-fill text-success"></i></div>
+                <div class="small text-muted mb-2">Collect tuition and print challan records.</div>
+                <a href="/Students/StudentCharges" class="btn btn-sm btn-light">Fees &amp; Charges &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    <% } else if (tab === 'students') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">All Students</h2>
+          <p class="text-muted">Enrolled students for academic session <%= currentYear.yearName %>.</p>
+        </div>
+        <a href="/Students/Students/Create" class="btn btn-danger"><i class="bi bi-person-plus me-1"></i> New Admission</a>
+      </div>
+
+      <form method="get" action="/Students/Students" class="filter-bar">
+        <div>
+          <label class="form-label">Search</label>
+          <input name="q" value="<%= query.q || '' %>" class="form-control form-control-sm" placeholder="Name or admission #" />
+        </div>
+        <div>
+          <label class="form-label">Class</label>
+          <select name="classId" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Classes</option>
+            <% classes.forEach(c => { %>
+              <option value="<%= c.classId %>" <%= String(query.classId) === String(c.classId) ? 'selected' : '' %>><%= c.className %></option>
+            <% }) %>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      </form>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Adm #</th>
+                <th>Roll</th>
+                <th>Student Name</th>
+                <th>Father Name</th>
+                <th>Class / Section</th>
+                <th>Phone</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% studentRows.forEach(s => { %>
+                <tr>
+                  <td class="fw-semibold text-primary"><%= s.admissionNumber %></td>
+                  <td><%= s.rollNumber %></td>
+                  <td class="fw-semibold"><%= s.fullName %></td>
+                  <td><%= s.fatherName %></td>
+                  <td><%= s.className %> - <%= s.sectionName %></td>
+                  <td><%= s.phone %></td>
+                  <td><span class="status-pill <%= s.currentStatus === 'Active' ? 'ok' : 'low' %>"><%= s.currentStatus %></span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    <% } else if (tab === 'create') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">New Student Admission</h2>
+          <p class="text-muted">Admit and enroll a student into the current academic session.</p>
+        </div>
+        <a href="/Students/Students" class="btn btn-outline-primary">Back to List</a>
+      </div>
+
+      <div class="card"><div class="card-body">
+        <form method="post" action="/Students/Students/Create" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Full Name</label>
+            <input name="fullName" class="form-control" required placeholder="e.g. Amina Khan" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Father Name</label>
+            <input name="fatherName" class="form-control" required placeholder="e.g. Tariq Khan" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Gender</label>
+            <select name="gender" class="form-select">
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Date of Birth</label>
+            <input name="dateOfBirth" type="date" class="form-control" value="2018-01-15" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Parent Phone</label>
+            <input name="phone" class="form-control" required placeholder="0300-1234567" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Class &amp; Section</label>
+            <select name="sectionId" class="form-select" required>
+              <% sections.forEach(sec => { const cls = classes.find(c => c.classId === sec.classId); %>
+                <option value="<%= sec.sectionId %>"><%= cls ? cls.className : '' %> - Section <%= sec.sectionName %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-danger px-4"><i class="bi bi-check-lg me-1"></i> Admit Student</button>
+          </div>
+        </form>
+      </div></div>
+
+    <% } else if (tab === 'attendance') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">Student Attendance</h2>
+          <p class="text-muted">Daily attendance record and quick status marking.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <form method="post" action="/Students/StudentAttendances/Mark">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead>
+                  <tr><th>Adm #</th><th>Student</th><th>Class</th><th>Date</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <% attendanceRows.forEach(r => { %>
+                    <tr>
+                      <td><%= r.admissionNumber %></td>
+                      <td class="fw-semibold"><%= r.fullName %></td>
+                      <td><%= r.className %> - <%= r.sectionName %></td>
+                      <td><%= r.date %></td>
+                      <td>
+                        <select name="status_<%= r.studentId %>" class="form-select form-select-sm" style="max-width:140px;">
+                          <option value="Present" <%= r.status === 'Present' ? 'selected' : '' %>>Present</option>
+                          <option value="Absent" <%= r.status === 'Absent' ? 'selected' : '' %>>Absent</option>
+                          <option value="Leave" <%= r.status === 'Leave' ? 'selected' : '' %>>Leave</option>
+                        </select>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2"><i class="bi bi-save me-1"></i> Save Attendance</button>
+          </form>
+        </div>
+      </div>
+
+    <% } else if (tab === 'charges') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">Fees &amp; Charges</h2>
+          <p class="text-muted">Collected fees automatically add to the School Budget.</p>
+        </div>
+        <form method="post" action="/Students/StudentCharges/GenerateFees" class="m-0">
+          <button type="submit" class="btn btn-danger"><i class="bi bi-lightning-charge me-1"></i> Generate Monthly Tuition</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr><th>Student</th><th>Fee / Title</th><th>Month</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              <% chargeRows.forEach(c => { %>
+                <tr>
+                  <td class="fw-semibold"><%= c.studentName %> <span class="text-muted small">(<%= c.className %>)</span></td>
+                  <td><%= c.title %></td>
+                  <td><%= c.monthLabel %></td>
+                  <td class="text-end amount">Rs. <%= c.amount.toLocaleString() %></td>
+                  <td class="text-end amount text-success">Rs. <%= c.paidAmount.toLocaleString() %></td>
+                  <td>
+                    <span class="status-pill <%= c.status === 'Paid' ? 'ok' : (c.status === 'Partial' ? 'low' : 'out') %>"><%= c.status %></span>
+                  </td>
+                  <td>
+                    <% if (c.status !== 'Paid') { %>
+                      <form method="post" action="/Students/StudentCharges/Pay/<%= c.chargeId %>" class="m-0">
+                        <button type="submit" class="btn btn-sm btn-success">Mark Paid</button>
+                      </form>
+                    <% } else { %>
+                      <span class="text-muted small">Cleared</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    <% } else if (tab === 'classes') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">Classes &amp; Academic Setup</h2>
+          <p class="text-muted">Manage school classes, monthly tuition fee structures, and sections.</p>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="card">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Order</th><th>Class Name</th><th>Sections</th><th class="text-end">Monthly Fee</th></tr></thead>
+                <tbody>
+                  <% classes.forEach(c => {
+                       const secs = sections.filter(s => s.classId === c.classId).map(s => s.sectionName).join(', ');
+                  %>
+                    <tr>
+                      <td><%= c.displayOrder %></td>
+                      <td class="fw-bold"><%= c.className %></td>
+                      <td><%= secs || '—' %></td>
+                      <td class="text-end amount">Rs. <%= c.monthlyFee.toLocaleString() %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card"><div class="card-body">
+            <h6 class="fw-bold mb-3">Add New Class</h6>
+            <form method="post" action="/Students/Classes/Create" class="vstack gap-2">
+              <input name="className" class="form-control form-control-sm" placeholder="Class Name (e.g. Class 4)" required />
+              <input name="monthlyFee" type="number" class="form-control form-control-sm" placeholder="Monthly Fee (Rs.)" value="4800" required />
+              <input name="sectionName" class="form-control form-control-sm" placeholder="Initial Section (e.g. A)" value="A" required />
+              <button type="submit" class="btn btn-primary btn-sm mt-1">Create Class</button>
+            </form>
+          </div></div>
+        </div>
+      </div>
+
+    <% } else if (tab === 'promotion') { %>
+      <div class="page-head">
+        <div>
+          <h2 class="mb-1">Student Promotion</h2>
+          <p class="text-muted">Review eligible students for promotion to the next class.</p>
+        </div>
+      </div>
+      <div class="card"><div class="card-body">
+        <p class="small text-muted">All active students in <%= currentYear.yearName %> are currently listed below. Final 3rd term marks determine promotion eligibility.</p>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Adm #</th><th>Student</th><th>Current Class</th><th>Status</th></tr></thead>
+            <tbody>
+              <% studentRows.forEach(s => { %>
+                <tr>
+                  <td><%= s.admissionNumber %></td>
+                  <td class="fw-semibold"><%= s.fullName %></td>
+                  <td><%= s.className %> - <%= s.sectionName %></td>
+                  <td><span class="status-pill ok">Eligible for Next Class</span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div></div>
+    <% } %>
+
+<%- include('partials/shell-bottom') %>

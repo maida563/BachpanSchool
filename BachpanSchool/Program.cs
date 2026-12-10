@@ -1,4 +1,3 @@
-using BachpanSchool.Areas.Examination.Data;
 using BachpanSchool.Areas.Examination.Services;
 using BachpanSchool.Data;
 using BachpanSchool.Services.Security;
@@ -13,12 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
-// Shared context: Users, Students, Teachers and Budget modules
+// Unified context: Users, Students, Teachers, Examination and Budget modules
 builder.Services.AddDbContext<SchoolDbContext>(options =>
-    options.UseNpgsql(connectionString));
-
-// Examination module keeps its own context (same database)
-builder.Services.AddDbContext<ExamDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddHttpClient();

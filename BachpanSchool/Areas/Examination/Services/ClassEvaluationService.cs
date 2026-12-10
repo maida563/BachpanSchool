@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using BachpanSchool.Areas.Examination.Data;
+using BachpanSchool.Data;
 using BachpanSchool.Models;
 using BachpanSchool.Areas.Examination.ViewModels;
 
@@ -16,13 +16,13 @@ namespace BachpanSchool.Areas.Examination.Services
 
     public class ClassEvaluationService : IClassEvaluationService
     {
-        private readonly ExamDbContext _context;
+        private readonly SchoolDbContext _context;
         private readonly IExamService _examService;
         private readonly IConfiguration _configuration;
         private readonly IHttpClientFactory _httpClientFactory;
 
         public ClassEvaluationService(
-            ExamDbContext context,
+            SchoolDbContext context,
             IExamService examService,
             IConfiguration configuration,
             IHttpClientFactory httpClientFactory)
